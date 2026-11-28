@@ -8,6 +8,7 @@ import {
   IconBrandPython,
   IconChartArrowsVertical,
   IconNetwork,
+  IconRobot,
   IconRosette,
   IconUsersGroup,
 } from "@tabler/icons-react";
@@ -32,6 +33,19 @@ type Certification = {
 };
 
 const certifications: Certification[] = [
+  {
+    title: "Bootcamp Express: Desarrollo de agentes con Microsoft Foundry",
+    badgeTitle: "AI Agents with Microsoft Foundry",
+    badgeIcon: IconRobot,
+    badgeColor: "text-sky-600 dark:text-sky-300",
+    issuer: "Código Facilito",
+    badgeIssuer: "Código Facilito",
+    date: "Nov 2026",
+    meta: "6+ hours",
+    id: "7dd4cab8-2a21-4d65-996a-7037b94282b1",
+    file: "/certificates/microsoft-foundry-agents-bootcamp.pdf",
+    preview: { src: "/certificates/microsoft-foundry-agents-bootcamp.jpg", width: 1600, height: 1131 },
+  },
   {
     title: "AI in Digital Marketing and E-commerce",
     badgeTitle: "AI & Digital Marketing",
@@ -150,7 +164,7 @@ export const Certifications = () => {
         </div>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">Explore a badge to view its certificate</p>
       </div>
-      <ul className="relative grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-5">
+      <ul className="relative grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
         {certifications.map((cert) => {
           const BadgeIcon = cert.badgeIcon;
 

@@ -789,3 +789,29 @@
 .right-scroll {
   overflow-anchor: none;
 }
+
+
+/* Cyberpunk orb field: a transparent, non-interactive WebGL layer behind
+   the portfolio content. The component is mounted only on capable desktops. */
+.neon-orb-background {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  isolation: isolate;
+  opacity: 0.82;
+  mix-blend-mode: screen;
+}
+
+.neon-orb-background canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neon-orb-background {
+    display: none;
+  }
+}

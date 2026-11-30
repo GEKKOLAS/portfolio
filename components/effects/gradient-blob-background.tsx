@@ -7,7 +7,7 @@ const BASE = "#4fa9f6";
 const SPOTS = ["#4fa9f6", "#f4c542", "#f08a4b", "#ec4fb0", "#a24df0", "#4d7af2"];
 
 // Speed of the morphing and colour drift.
-const SPEED = 1.3;
+const SPEED = 1.8;
 // How much each shape's outline ripples, same formula and amount as the
 // original blob: the radius in direction a is r × radius(a, t).
 const MORPH = 0.4;
@@ -29,13 +29,13 @@ const THRESHOLD = 1;
 // Core radius as a fraction of the area the blob roams in.
 const CORE = { mobile: 0.27, desktop: 0.25 };
 // How quickly the blob drifts towards each new random point (per second).
-const WANDER_EASE = 0.28;
+const WANDER_EASE = 0.56;
 // How often a droplet breaks away, in seconds (random within the range).
-const SPLIT_EVERY: [number, number] = [5, 9];
+const SPLIT_EVERY: [number, number] = [3, 6];
 // Droplet life, in seconds: stretching out, floating free, coming back.
-const SPLIT_OUT = 2.2;
-const SPLIT_FREE = 2.8;
-const SPLIT_BACK = 2.4;
+const SPLIT_OUT = 1.5;
+const SPLIT_FREE = 2;
+const SPLIT_BACK = 1.6;
 // Reach in core radii; 3+ always snaps the neck, even with both outlines rippling
 // (checked numerically over random phases and directions).
 const SPLIT_REACH: [number, number] = [3.0, 3.4];
@@ -134,7 +134,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         target.x = max > min ? rand(min, max) : area.left + area.width / 2;
       }
       target.y = rand(0.12, 0.88) * h;
-      wanderTimer = rand(7, 12);
+      wanderTimer = rand(4, 7);
     };
     pickTarget();
 
@@ -399,7 +399,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         if (dr.age < SPLIT_OUT) out = ease(dr.age / SPLIT_OUT);
         else if (dr.age < SPLIT_OUT + SPLIT_FREE) out = 1 + 0.12 * Math.sin(((dr.age - SPLIT_OUT) / SPLIT_FREE) * Math.PI);
         else out = 1 - ease((dr.age - SPLIT_OUT - SPLIT_FREE) / SPLIT_BACK);
-        const a = dr.angle + 0.25 * Math.sin(dr.age * 0.7);
+        const a = dr.angle + 0.25 * Math.sin(dr.age * 1.1);
         const d = R * dr.reach * out;
         add(pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, R * dr.size, dr.phase);
       }
@@ -424,7 +424,9 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
       frame = requestAnimationFrame(draw);
       // A little slack so 60 Hz screens land on every second frame (~30 fps).
       if (now - last < minFrameMs - 4) return;
-      const dt = Math.min((now - last) / 1000, 0.05);
+      // Cap a step at 0.1 s: avoids a jump after a long pause (e.g. a background
+      // tab) without slowing the animation on devices running at ~10 fps.
+      const dt = Math.min((now - last) / 1000, 0.1);
       last = now;
       t += dt * SPEED;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);

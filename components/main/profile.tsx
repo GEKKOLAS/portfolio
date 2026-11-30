@@ -4,7 +4,9 @@ import Image from "next/image";
 import { Navbar } from "./navbar";
 import { Social } from "./socialnet";
 import { BackgroundBeams } from "../ui/background-beams";
-import { CosmicAura } from "../effects/cosmic-aura";
+// CosmicAura (../effects/cosmic-aura) used to sit behind the avatar; it is kept
+// in the repo, unused, in case it comes back.
+import { VoidBackground } from "../effects/void/void-background";
 import { PixelFireReveal } from "../effects/pixel-fire-reveal";
 import { ThemeSwitcher } from "../ui/theme-switcher";
 import { useOriginalEffects, usePortfolioTheme } from "../ui/theme-provider";
@@ -32,8 +34,14 @@ export const Profile = () => {
               <div className="flex justify-center">
                 <div className="profile-medallion relative h-36 w-36 overflow-visible rounded-full bg-transparent p-0 shadow-lg sm:h-44 sm:w-44 md:h-48 md:w-48 lg:h-32 lg:w-32 xl:h-40 xl:w-40 2xl:h-48 2xl:w-48">
                   <div className="relative w-full h-full">
-                    {/* Three.js cosmic aura behind the avatar, bleeding outside edges */}
-                    {originalEffects && <CosmicAura className="absolute -inset-3 z-0 rounded-full overflow-hidden" theme="nebula" />}
+                    {/* Void burst behind the avatar: the photo's transparent background
+                        lets the subject appear to step out of the light. The photo is
+                        drawn by <Image> on top, so Void only paints the background. */}
+                    {originalEffects && (
+                      <div className="absolute inset-0 z-0 overflow-hidden rounded-full">
+                        <VoidBackground className="block h-full w-full" radius={0.4} y={0.46} layers={{ avatar: false }} />
+                      </div>
+                    )}
 
                     <div className="profile-portrait relative z-10 rounded-full overflow-hidden bg-transparent w-full h-full">
                       <PixelFireReveal>

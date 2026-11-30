@@ -11,10 +11,12 @@ const SPEED = 1.3;
 
 // The blob is a metaball field: each ball adds r²/d² and the surface is where
 // the sum crosses 1, so balls that come close melt together and pull apart
-// with a stretching neck. The field is evaluated on a coarse grid (one cell
-// per FIELD_SCALE CSS pixels), only inside the blob's bounding box, and
-// upscaled as a mask over the colour gradients.
-const FIELD_SCALE = { mobile: 3, desktop: 4 };
+// with a stretching neck. The field is sampled on a coarse grid (one sample
+// every GRID CSS pixels) and its outline is traced with marching squares,
+// interpolated along each cell edge, then drawn as a smooth vector path at
+// full device resolution, so the edge stays crisp.
+const GRID = { mobile: 4, desktop: 5 };
+const THRESHOLD = 1;
 // Core radius as a fraction of the area the blob roams in.
 const CORE = { mobile: 0.22, desktop: 0.2 };
 // How quickly the blob drifts towards each new random point (per second).
@@ -34,6 +36,14 @@ type Ball = { x: number; y: number; r2: number; r: number };
 const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
 
+// Marching squares: for each corner-inside bitmask (tl=8, tr=4, br=2, bl=1),
+// the cell edges each outline segment joins (0 top, 1 right, 2 bottom, 3 left).
+// The two saddle cases (5, 10) are resolved from the field at the cell centre.
+const SEGMENTS: number[][] = [
+  [], [3, 2], [2, 1], [3, 1], [0, 1], [], [0, 2], [3, 0],
+  [3, 0], [0, 2], [], [0, 1], [3, 1], [2, 1], [3, 2], [],
+];
+
 /**
  * A liquid gradient blob behind the content, fixed to the viewport. Canvas 2D,
  * no dependencies. It wanders slowly to random points, keeps morphing, and
@@ -41,7 +51,7 @@ const rand = (a: number, b: number) => a + Math.random() * (b - a);
  *
  * Desktop: it roams only over the content column on the right (`.right-scroll`),
  * leaving the profile panel clear. Phones (`mobile`): it roams the whole
- * screen, at device pixel ratio 1 and ~30 fps.
+ * screen at ~30 fps.
  */
 export function GradientBlobBackground({ mobile = false }: { mobile?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -49,17 +59,12 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas?.getContext("2d");
-    const field = document.createElement("canvas");
-    const fctx = field.getContext("2d");
-    if (!canvas || !ctx || !fctx) return;
+    if (!canvas || !ctx) return;
 
-    const scale = mobile ? FIELD_SCALE.mobile : FIELD_SCALE.desktop;
+    const grid = mobile ? GRID.mobile : GRID.desktop;
     let w = 0;
     let h = 0;
     let dpr = 1;
-    let fw = 0;
-    let fh = 0;
-    let fimg: ImageData | null = null;
     // Area the blob roams in, in CSS pixels.
     const area = { left: 0, width: 0 };
 
@@ -76,23 +81,11 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     };
 
     const resize = () => {
-      // Phones: full DPR isn't noticeable on a soft blob and costs memory.
-      dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(window.devicePixelRatio || 1, mobile ? 2 : 1.5);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
       canvas.height = h * dpr;
-      fw = Math.ceil(w / scale);
-      fh = Math.ceil(h / scale);
-      field.width = fw;
-      field.height = fh;
-      fimg = fctx.createImageData(fw, fh);
-      // White mask pixels; only the alpha channel changes per frame.
-      for (let i = 0; i < fimg.data.length; i += 4) {
-        fimg.data[i] = 255;
-        fimg.data[i + 1] = 255;
-        fimg.data[i + 2] = 255;
-      }
       measureArea();
     };
     resize();
@@ -124,6 +117,26 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     let splitTimer = rand(2, 4);
     const balls: Ball[] = [];
 
+    // Reused buffers for the field and the contour tracing.
+    let values = new Float32Array(0);
+    let edgeX = new Float32Array(0);
+    let edgeY = new Float32Array(0);
+    let linkA = new Int32Array(0);
+    let linkB = new Int32Array(0);
+    let seen = new Uint8Array(0);
+    const used: number[] = [];
+
+    const fieldAt = (x: number, y: number) => {
+      let f = 0;
+      for (let b = 0; b < balls.length; b++) {
+        const ball = balls[b];
+        const dx = x - ball.x;
+        const dy = y - ball.y;
+        f += ball.r2 / (dx * dx + dy * dy + 1e-3);
+      }
+      return f;
+    };
+
     // Colour spots drifting through the blob, centred on (cx, cy).
     const paintColours = (cx: number, cy: number, size: number, t: number) => {
       ctx.fillStyle = BASE;
@@ -142,8 +155,151 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
       });
     };
 
+    // Trace the THRESHOLD outline of the field and add it to the current path
+    // as smooth closed curves. Returns false if nothing is inside.
+    const traceOutline = () => {
+      // Grid covering every ball plus a margin where the field is < 1 by
+      // construction (each ball contributes < 1/2.6² there), so the outline
+      // always closes inside the grid, even where it runs off screen.
+      let x0 = Infinity;
+      let y0 = Infinity;
+      let x1 = -Infinity;
+      let y1 = -Infinity;
+      for (const b of balls) {
+        const m = b.r * 2.6;
+        x0 = Math.min(x0, b.x - m);
+        y0 = Math.min(y0, b.y - m);
+        x1 = Math.max(x1, b.x + m);
+        y1 = Math.max(y1, b.y + m);
+      }
+      const gx0 = Math.floor(x0 / grid);
+      const gy0 = Math.floor(y0 / grid);
+      const nx = Math.ceil(x1 / grid) - gx0 + 1;
+      const ny = Math.ceil(y1 / grid) - gy0 + 1;
+
+      const nv = nx * ny;
+      if (values.length < nv) values = new Float32Array(nv * 1.5);
+      for (let j = 0; j < ny; j++) {
+        const y = (gy0 + j) * grid;
+        for (let i = 0; i < nx; i++) {
+          const border = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
+          values[j * nx + i] = border ? 0 : fieldAt((gx0 + i) * grid, y);
+        }
+      }
+
+      // Edge ids: horizontal edges first (between (i,j) and (i+1,j)), then vertical.
+      const hCount = (nx - 1) * ny;
+      const ne = hCount + nx * (ny - 1);
+      if (edgeX.length < ne) {
+        const size = Math.ceil(ne * 1.5);
+        edgeX = new Float32Array(size);
+        edgeY = new Float32Array(size);
+        linkA = new Int32Array(size).fill(-1);
+        linkB = new Int32Array(size).fill(-1);
+        seen = new Uint8Array(size);
+      }
+      used.length = 0;
+
+      // Point where the outline crosses an edge, interpolated from the corner values.
+      const point = (e: number) => {
+        let ax: number, ay: number, bx: number, by: number;
+        if (e < hCount) {
+          const j = Math.floor(e / (nx - 1));
+          const i = e - j * (nx - 1);
+          ax = i; ay = j; bx = i + 1; by = j;
+        } else {
+          const k = e - hCount;
+          const j = Math.floor(k / nx);
+          const i = k - j * nx;
+          ax = i; ay = j; bx = i; by = j + 1;
+        }
+        const va = values[ay * nx + ax];
+        const vb = values[by * nx + bx];
+        const s = Math.min(1, Math.max(0, (THRESHOLD - va) / (vb - va || 1e-6)));
+        edgeX[e] = (gx0 + ax + (bx - ax) * s) * grid;
+        edgeY[e] = (gy0 + ay + (by - ay) * s) * grid;
+      };
+      const half = (e: number, other: number) => {
+        if (linkA[e] === -1 && linkB[e] === -1) {
+          point(e);
+          used.push(e);
+        }
+        if (linkA[e] === -1) linkA[e] = other;
+        else linkB[e] = other;
+      };
+      const link = (a: number, b: number) => {
+        half(a, b);
+        half(b, a);
+      };
+
+      for (let j = 0; j < ny - 1; j++) {
+        for (let i = 0; i < nx - 1; i++) {
+          const tl = values[j * nx + i] >= THRESHOLD ? 8 : 0;
+          const tr = values[j * nx + i + 1] >= THRESHOLD ? 4 : 0;
+          const br = values[(j + 1) * nx + i + 1] >= THRESHOLD ? 2 : 0;
+          const bl = values[(j + 1) * nx + i] >= THRESHOLD ? 1 : 0;
+          const c = tl | tr | br | bl;
+          if (c === 0 || c === 15) continue;
+          const edges = [
+            j * (nx - 1) + i, // top
+            hCount + j * nx + i + 1, // right
+            (j + 1) * (nx - 1) + i, // bottom
+            hCount + j * nx + i, // left
+          ];
+          if (c === 5 || c === 10) {
+            const centreIn = fieldAt((gx0 + i + 0.5) * grid, (gy0 + j + 0.5) * grid) >= THRESHOLD;
+            // 5 = tr+bl, 10 = tl+br. Joined through the centre → cut off the other two corners.
+            const pairs =
+              (c === 5) === centreIn
+                ? [[3, 0], [2, 1]] // cut off tl and br
+                : [[0, 1], [3, 2]]; // cut off tr and bl
+            for (const [a, b] of pairs) link(edges[a], edges[b]);
+          } else {
+            const [a, b] = SEGMENTS[c];
+            link(edges[a], edges[b]);
+          }
+        }
+      }
+
+      // Walk the links into closed loops and draw each as a smooth curve
+      // through the midpoints of consecutive points.
+      let any = false;
+      const loop: number[] = [];
+      for (const start of used) {
+        if (seen[start]) continue;
+        loop.length = 0;
+        let prev = -1;
+        let cur = start;
+        while (cur !== -1 && !seen[cur]) {
+          seen[cur] = 1;
+          loop.push(cur);
+          const next = linkA[cur] !== prev ? linkA[cur] : linkB[cur];
+          prev = cur;
+          cur = next;
+        }
+        if (loop.length < 3) continue;
+        any = true;
+        const n = loop.length;
+        const mid = (a: number, b: number) => [(edgeX[a] + edgeX[b]) / 2, (edgeY[a] + edgeY[b]) / 2];
+        const [sx, sy] = mid(loop[n - 1], loop[0]);
+        ctx.moveTo(sx, sy);
+        for (let k = 0; k < n; k++) {
+          const p = loop[k];
+          const [mx, my] = mid(p, loop[(k + 1) % n]);
+          ctx.quadraticCurveTo(edgeX[p], edgeY[p], mx, my);
+        }
+        ctx.closePath();
+      }
+
+      for (const e of used) {
+        linkA[e] = -1;
+        linkB[e] = -1;
+        seen[e] = 0;
+      }
+      return any;
+    };
+
     const step = (t: number, dt: number) => {
-      if (!fimg) return;
       const R = coreRadius();
 
       // Wander: ease towards a random point, pick a new one now and then.
@@ -197,51 +353,14 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         add(pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, R * dr.size);
       }
 
-      // Metaball field → alpha mask. Only the cells inside the balls' bounding
-      // box (plus a margin where the field can still reach 1) are evaluated.
-      let x0 = Infinity;
-      let y0 = Infinity;
-      let x1 = -Infinity;
-      let y1 = -Infinity;
-      for (const b of balls) {
-        const m = b.r * 2.2;
-        x0 = Math.min(x0, b.x - m);
-        y0 = Math.min(y0, b.y - m);
-        x1 = Math.max(x1, b.x + m);
-        y1 = Math.max(y1, b.y + m);
+      ctx.save();
+      ctx.beginPath();
+      if (traceOutline()) {
+        // Even-odd so separate droplets and any hole are filled correctly.
+        ctx.clip("evenodd");
+        paintColours(pos.x, pos.y, R * 2.2, t);
       }
-      const gx0 = Math.max(0, Math.floor(x0 / scale));
-      const gy0 = Math.max(0, Math.floor(y0 / scale));
-      const gx1 = Math.min(fw, Math.ceil(x1 / scale));
-      const gy1 = Math.min(fh, Math.ceil(y1 / scale));
-
-      const data = fimg.data;
-      for (let i = 3; i < data.length; i += 4) data[i] = 0;
-      const n = balls.length;
-      for (let gy = gy0; gy < gy1; gy++) {
-        const y = (gy + 0.5) * scale;
-        let o = (gy * fw + gx0) * 4 + 3;
-        for (let gx = gx0; gx < gx1; gx++, o += 4) {
-          const x = (gx + 0.5) * scale;
-          let f = 0;
-          for (let b = 0; b < n; b++) {
-            const ball = balls[b];
-            const ddx = x - ball.x;
-            const ddy = y - ball.y;
-            f += ball.r2 / (ddx * ddx + ddy * ddy + 1);
-          }
-          // Narrow band so the edge stays crisp after upscaling, with just enough softness to antialias.
-          data[o] = f <= 0.96 ? 0 : f >= 1.04 ? 255 : ((f - 0.96) / 0.08) * 255;
-        }
-      }
-      fctx.putImageData(fimg, 0, 0);
-
-      // Colours follow the blob; the mask cuts them to its shape.
-      paintColours(pos.x, pos.y, R * 2.2, t);
-      ctx.globalCompositeOperation = "destination-in";
-      ctx.imageSmoothingEnabled = true;
-      ctx.drawImage(field, 0, 0, w, h);
-      ctx.globalCompositeOperation = "source-over";
+      ctx.restore();
     };
 
     let t = 0;

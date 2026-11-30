@@ -6,8 +6,17 @@ import { useEffect, useRef } from "react";
 const BASE = "#4fa9f6";
 const SPOTS = ["#4fa9f6", "#f4c542", "#f08a4b", "#ec4fb0", "#a24df0", "#4d7af2"];
 
-// Speed of the morphing (satellites, colour drift).
+// Speed of the morphing and colour drift.
 const SPEED = 1.3;
+// How much each shape's outline ripples, same formula and amount as the
+// original blob: the radius in direction a is r × radius(a, t).
+const MORPH = 0.4;
+const radius = (a: number, t: number) =>
+  1 + MORPH * (Math.sin(a * 2 + t * 0.9) * 0.55 + Math.sin(a * 3 - t * 0.7 + 1.3) * 0.35 + Math.sin(a * 5 + t * 1.3 + 2.1) * 0.15);
+// Largest value radius() can reach, for sizing the sampled area.
+const MAX_RADIUS = 1 + MORPH * 1.05;
+// The ripple is looked up per sample from a small per-frame table.
+const LUT_SIZE = 256;
 
 // The blob is a metaball field: each ball adds r²/d² and the surface is where
 // the sum crosses 1, so balls that come close melt together and pull apart
@@ -15,10 +24,10 @@ const SPEED = 1.3;
 // every GRID CSS pixels) and its outline is traced with marching squares,
 // interpolated along each cell edge, then drawn as a smooth vector path at
 // full device resolution, so the edge stays crisp.
-const GRID = { mobile: 4, desktop: 5 };
+const GRID = { mobile: 4, desktop: 6 };
 const THRESHOLD = 1;
 // Core radius as a fraction of the area the blob roams in.
-const CORE = { mobile: 0.22, desktop: 0.2 };
+const CORE = { mobile: 0.27, desktop: 0.25 };
 // How quickly the blob drifts towards each new random point (per second).
 const WANDER_EASE = 0.28;
 // How often a droplet breaks away, in seconds (random within the range).
@@ -27,11 +36,27 @@ const SPLIT_EVERY: [number, number] = [5, 9];
 const SPLIT_OUT = 2.2;
 const SPLIT_FREE = 2.8;
 const SPLIT_BACK = 2.4;
-// Reach in core radii; 3+ always snaps the neck (checked for every satellite phase).
+// Reach in core radii; 3+ always snaps the neck, even with both outlines rippling
+// (checked numerically over random phases and directions).
 const SPLIT_REACH: [number, number] = [3.0, 3.4];
 
-type Droplet = { angle: number; age: number; size: number; reach: number };
-type Ball = { x: number; y: number; r2: number; r: number };
+type Droplet = { angle: number; age: number; size: number; reach: number; phase: number };
+// lut holds (r × radius(angle, t))² for LUT_SIZE angles around the ball.
+type Ball = { x: number; y: number; r: number; lut: Float32Array };
+
+// Fast atan2 (max error ~2e-4 rad, far below the 2π/LUT_SIZE table step),
+// several times cheaper than Math.atan2 in
+// the per-sample loop.
+const atan2 = (y: number, x: number) => {
+  const ax = Math.abs(x);
+  const ay = Math.abs(y);
+  const a = Math.min(ax, ay) / (Math.max(ax, ay) + 1e-9);
+  const s = a * a;
+  let r = ((-0.0464964749 * s + 0.15931422) * s - 0.327622764) * s * a + a;
+  if (ay > ax) r = 1.57079637 - r;
+  if (x < 0) r = 3.14159274 - r;
+  return y < 0 ? -r : r;
+};
 
 const ease = (x: number) => (x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2);
 const rand = (a: number, b: number) => a + Math.random() * (b - a);
@@ -116,6 +141,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     const droplets: Droplet[] = [];
     let splitTimer = rand(2, 4);
     const balls: Ball[] = [];
+    const luts: Float32Array[] = [];
 
     // Reused buffers for the field and the contour tracing.
     let values = new Float32Array(0);
@@ -126,13 +152,21 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     let seen = new Uint8Array(0);
     const used: number[] = [];
 
+    const lutScale = LUT_SIZE / (Math.PI * 2);
     const fieldAt = (x: number, y: number) => {
       let f = 0;
       for (let b = 0; b < balls.length; b++) {
         const ball = balls[b];
         const dx = x - ball.x;
         const dy = y - ball.y;
-        f += ball.r2 / (dx * dx + dy * dy + 1e-3);
+        // Direction from the ball → its rippled radius², linearly interpolated
+        // between table entries so the outline has no steps.
+        const fi = (atan2(dy, dx) + Math.PI) * lutScale;
+        let i0 = fi | 0;
+        if (i0 >= LUT_SIZE) i0 -= LUT_SIZE;
+        const i1 = i0 + 1 === LUT_SIZE ? 0 : i0 + 1;
+        const lut = ball.lut;
+        f += (lut[i0] + (lut[i1] - lut[i0]) * (fi - (fi | 0))) / (dx * dx + dy * dy + 1e-3);
       }
       return f;
     };
@@ -159,14 +193,16 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     // as smooth closed curves. Returns false if nothing is inside.
     const traceOutline = () => {
       // Grid covering every ball plus a margin where the field is < 1 by
-      // construction (each ball contributes < 1/2.6² there), so the outline
-      // always closes inside the grid, even where it runs off screen.
+      // construction: with n balls, each contributes < 1/n once the distance
+      // exceeds MAX_RADIUS·r·√n, so the outline always closes inside the grid,
+      // even where it runs off screen.
+      const margin = MAX_RADIUS * Math.sqrt(balls.length) * 1.05;
       let x0 = Infinity;
       let y0 = Infinity;
       let x1 = -Infinity;
       let y1 = -Infinity;
       for (const b of balls) {
-        const m = b.r * 2.6;
+        const m = b.r * margin;
         x0 = Math.min(x0, b.x - m);
         y0 = Math.min(y0, b.y - m);
         x1 = Math.max(x1, b.x + m);
@@ -316,24 +352,39 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
       splitTimer -= dt;
       if (splitTimer <= 0 && droplets.length < 2) {
         const towardCentre = Math.atan2(h / 2 - pos.y, area.left + area.width / 2 - pos.x);
+        let angle = towardCentre + rand(-1, 1);
+        const size = rand(0.42, 0.55);
+        const reach = rand(SPLIT_REACH[0], SPLIT_REACH[1]);
+        // Desktop: if the droplet would cross into the profile panel at its
+        // farthest point (reach grows by up to 12% while floating and the
+        // direction sways ±0.25 rad), send it the mirrored way, to the right.
+        const leftmost = (a: number) =>
+          pos.x + Math.min(Math.cos(a - 0.25), Math.cos(a), Math.cos(a + 0.25)) * R * reach * 1.12 - R * size * MAX_RADIUS;
+        if (!mobile && leftmost(angle) < area.left) angle = Math.PI - angle;
         droplets.push({
-          angle: towardCentre + rand(-1, 1),
+          angle,
           age: 0,
-          size: rand(0.42, 0.55),
-          reach: rand(SPLIT_REACH[0], SPLIT_REACH[1]),
+          size,
+          reach,
+          // Own ripple timing, so the droplet doesn't mirror the body.
+          phase: rand(5, 40),
         });
         splitTimer = rand(SPLIT_EVERY[0], SPLIT_EVERY[1]);
       }
 
       balls.length = 0;
-      const add = (x: number, y: number, r: number) => balls.push({ x, y, r, r2: r * r });
-      // Core: one main ball plus three satellites circling close, so the body keeps morphing.
-      add(pos.x, pos.y, R);
-      for (let i = 0; i < 3; i++) {
-        const a = t * (0.55 + i * 0.18) + i * 2.1;
-        const d = R * (0.42 + 0.12 * Math.sin(t * 0.8 + i));
-        add(pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, R * (0.62 + 0.08 * Math.sin(t * 1.1 + i * 1.7)));
-      }
+      let lutCount = 0;
+      const add = (x: number, y: number, r: number, phase: number) => {
+        // Reuse lookup tables between frames.
+        const lut = (luts[lutCount++] ??= new Float32Array(LUT_SIZE));
+        for (let i = 0; i < LUT_SIZE; i++) {
+          const k = radius((i / LUT_SIZE) * Math.PI * 2 - Math.PI, t + phase);
+          lut[i] = (r * k) ** 2;
+        }
+        balls.push({ x, y, r, lut });
+      };
+      // Body: one rippling shape, like the original blob.
+      add(pos.x, pos.y, R, 0);
 
       const life = SPLIT_OUT + SPLIT_FREE + SPLIT_BACK;
       for (let i = droplets.length - 1; i >= 0; i--) {
@@ -350,7 +401,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         else out = 1 - ease((dr.age - SPLIT_OUT - SPLIT_FREE) / SPLIT_BACK);
         const a = dr.angle + 0.25 * Math.sin(dr.age * 0.7);
         const d = R * dr.reach * out;
-        add(pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, R * dr.size);
+        add(pos.x + Math.cos(a) * d, pos.y + Math.sin(a) * d, R * dr.size, dr.phase);
       }
 
       ctx.save();

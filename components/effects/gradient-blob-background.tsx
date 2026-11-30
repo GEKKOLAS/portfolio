@@ -7,18 +7,19 @@ const BASE = "#4fa9f6";
 const SPOTS = ["#4fa9f6", "#f4c542", "#f08a4b", "#ec4fb0", "#a24df0", "#4d7af2"];
 
 const POINTS = 10;
-const SPEED = 0.6;
-const MORPH = 0.25;
+const SPEED = 1.3;
+const MORPH = 0.4;
 
 const radius = (a: number, t: number) =>
   1 + MORPH * (Math.sin(a * 2 + t * 0.9) * 0.55 + Math.sin(a * 3 - t * 0.7 + 1.3) * 0.35 + Math.sin(a * 5 + t * 1.3 + 2.1) * 0.15);
 
 /**
- * A liquid gradient blob that slowly morphs on the right side of the page,
- * fixed behind the content. Canvas 2D, no dependencies. Mounted only where the
- * other heavy effects are (desktop, Original theme, motion allowed).
+ * A liquid gradient blob that slowly morphs behind the content, fixed to the
+ * viewport. Canvas 2D, no dependencies. On phones (`mobile`) it renders at
+ * device pixel ratio 1 and 30 fps, and sits at the bottom right so it doesn't
+ * cover the photo and name.
  */
-export function GradientBlobBackground() {
+export function GradientBlobBackground({ mobile = false }: { mobile?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
@@ -30,7 +31,8 @@ export function GradientBlobBackground() {
     let h = 0;
     let dpr = 1;
     const resize = () => {
-      dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+      // Phones: full DPR isn't noticeable on a soft blob and costs memory.
+      dpr = mobile ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       w = window.innerWidth;
       h = window.innerHeight;
       canvas.width = w * dpr;
@@ -72,9 +74,13 @@ export function GradientBlobBackground() {
     let py = 0;
     let last = performance.now();
     let frame = 0;
+    // 30 fps on phones to save battery; full frame rate on desktop.
+    const minFrameMs = mobile ? 1000 / 30 : 0;
 
     const draw = (now: number) => {
       frame = requestAnimationFrame(draw);
+      // A little slack so 60 Hz screens land on every second frame (~30 fps).
+      if (now - last < minFrameMs - 4) return;
       const dt = Math.min((now - last) / 1000, 0.05);
       last = now;
       t += dt * SPEED;
@@ -83,10 +89,11 @@ export function GradientBlobBackground() {
 
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
-      const rx = Math.min(w * 0.32, h * 0.42);
-      const ry = h * 0.62;
-      const cx = w * 0.8 + px * 18;
-      const cy = h * 0.56 + py * 18;
+      // Phones: smaller and tucked into the bottom-right corner, away from the title.
+      const rx = mobile ? w * 0.5 : Math.min(w * 0.32, h * 0.42);
+      const ry = mobile ? h * 0.26 : h * 0.62;
+      const cx = (mobile ? w * 0.86 : w * 0.8) + px * 18;
+      const cy = (mobile ? h * 0.92 : h * 0.56) + py * 18;
 
       ctx.save();
       blobPath(cx, cy, rx, ry, t);
@@ -100,7 +107,7 @@ export function GradientBlobBackground() {
         const r = Math.max(rx, ry) * 0.75;
         const g = ctx.createRadialGradient(sx, sy, 0, sx, sy, r);
         g.addColorStop(0, col);
-        g.addColorStop(0.45, `${col}cc`);
+        g.addColorStop(0.45, `${col}ee`);
         g.addColorStop(1, `${col}00`);
         ctx.fillStyle = g;
         ctx.fillRect(sx - r, sy - r, r * 2, r * 2);
@@ -114,10 +121,10 @@ export function GradientBlobBackground() {
       window.removeEventListener("resize", resize);
       window.removeEventListener("pointermove", onPointer);
     };
-  }, []);
+  }, [mobile]);
 
   return (
-    <div className="gradient-blob-background" aria-hidden="true">
+    <div className={`gradient-blob-background${mobile ? " is-mobile" : ""}`} aria-hidden="true">
       <canvas ref={canvasRef} />
     </div>
   );

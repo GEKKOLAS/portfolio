@@ -801,6 +801,11 @@
   opacity: 0.55;
 }
 
+/* Text sits closer to the blob on phones, so it is a bit fainter there. */
+.gradient-blob-background.is-mobile {
+  opacity: 0.4;
+}
+
 .gradient-blob-background canvas {
   display: block;
   width: 100%;

@@ -148,7 +148,8 @@ export default function Home() {
         >
           {/* Fluid-simulation WebGL cursor is too heavy for mobile GPUs and
               causes the tab to run out of memory and reload; desktop only. */}
-          {!isMobile && originalEffects && !reduceMotion && <GradientBlobBackground />}
+          {/* Canvas 2D and light enough for phones, unlike the WebGL effects below. */}
+          {originalEffects && !reduceMotion && <GradientBlobBackground mobile={isMobile} />}
           {!isMobile && originalEffects && !reduceMotion && <SplashCursor />}
 
           <div className="portfolio-shell relative grid min-h-[100dvh] gap-3 bg-transparent antialiased lg:grid-cols-[minmax(260px,0.62fr)_minmax(0,1.38fr)] xl:grid-cols-[minmax(280px,0.58fr)_minmax(0,1.42fr)]" id="turbulent-displace">

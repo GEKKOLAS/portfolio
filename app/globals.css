@@ -798,12 +798,14 @@
   z-index: 0;
   overflow: hidden;
   pointer-events: none;
-  opacity: 0.55;
+  opacity: 0.85;
+  /* Punchier Prism colours. */
+  filter: saturate(1.4) brightness(1.08);
 }
 
 /* Text sits closer to the blob on phones, so it is a bit fainter there. */
 .gradient-blob-background.is-mobile {
-  opacity: 0.4;
+  opacity: 0.65;
 }
 
 .gradient-blob-background canvas {

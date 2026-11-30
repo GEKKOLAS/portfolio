@@ -34,12 +34,29 @@ export const Profile = () => {
               <div className="flex justify-center">
                 <div className="profile-medallion relative h-36 w-36 overflow-visible rounded-full bg-transparent p-0 shadow-lg sm:h-44 sm:w-44 md:h-48 md:w-48 lg:h-32 lg:w-32 xl:h-40 xl:w-40 2xl:h-48 2xl:w-48">
                   <div className="relative w-full h-full">
-                    {/* Void burst behind the avatar: the photo's transparent background
-                        lets the subject appear to step out of the light. The photo is
-                        drawn by <Image> on top, so Void only paints the background. */}
+                    {/* Void burst behind the avatar. Its background is transparent so the
+                        page theme shows through. The canvas extends 40% past the photo
+                        circle on each side (1.8× its size), so the halo, speed lines and
+                        debris burst out around the photo, while the light disk still fills
+                        the circle (radius 0.29 of the canvas ≈ the circle's radius). A
+                        radial mask fades it out before the canvas edge. It sits at a
+                        negative z-index so the nav and the heading stay on top of it.
+                        The photo is drawn by <Image> on top, so Void's avatar layer is off. */}
                     {originalEffects && (
-                      <div className="absolute inset-0 z-0 overflow-hidden rounded-full">
-                        <VoidBackground className="block h-full w-full" radius={0.4} y={0.46} layers={{ avatar: false }} />
+                      <div
+                        className="pointer-events-none absolute -inset-[40%] -z-[1]"
+                        style={{
+                          maskImage: "radial-gradient(circle closest-side, #000 55%, transparent 100%)",
+                          WebkitMaskImage: "radial-gradient(circle closest-side, #000 55%, transparent 100%)",
+                        }}
+                      >
+                        <VoidBackground
+                          className="block h-full w-full"
+                          background="transparent"
+                          radius={0.29}
+                          y={0.5}
+                          layers={{ avatar: false }}
+                        />
                       </div>
                     )}
 

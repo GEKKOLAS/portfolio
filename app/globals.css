@@ -283,6 +283,9 @@
 
 .dark .bento-board {
   background-color: var(--bento-surface);
+  /* 70% like the other sections' cards (bg-zinc-900/70), so the background
+     blob shows through. No backdrop blur: six blurred layers are costly. */
+  background-color: color-mix(in srgb, var(--bento-surface) 70%, transparent);
 }
 
 /* Layered, cursor-reactive project cards */

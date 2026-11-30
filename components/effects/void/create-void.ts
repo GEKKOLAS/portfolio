@@ -48,6 +48,13 @@ export type VoidOptions = {
   tint: string;
   /** Seconds between pulses (0 = never). */
   flashEvery: number;
+  /**
+   * 'black' paints the void black, as in the original. 'transparent' leaves
+   * it clear so whatever is behind the canvas (e.g. a page theme) shows
+   * through; the halo then fades out inside the canvas and grain/tint stay on
+   * the disk, so no square edge appears.
+   */
+  background: "black" | "transparent";
   layers: VoidLayers;
   seed: number;
 };
@@ -91,6 +98,7 @@ export function createVoid(
       speed: 1,
       tint: "#ffffff",
       flashEvery: 7,
+      background: "black",
       layers: { ...DEFAULT_LAYERS },
       seed: 7,
     } as VoidOptions,
@@ -361,12 +369,19 @@ export function createVoid(
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.globalCompositeOperation = "source-over";
     ctx.globalAlpha = 1;
-    ctx.fillStyle = "#000";
-    ctx.fillRect(0, 0, W, H);
+    const clear = opt.background === "transparent";
+    if (clear) {
+      ctx.clearRect(0, 0, W, H);
+    } else {
+      ctx.fillStyle = "#000";
+      ctx.fillRect(0, 0, W, H);
+    }
 
     // halo
     if (opt.layers.glow) {
-      const g = ctx.createRadialGradient(cx, cy, Rp * 0.9, cx, cy, Math.max(far, Rp * 2.2));
+      // Transparent: fade out before the nearest canvas edge so no square shows.
+      const haloEnd = clear ? Math.max(Rp * 1.05, Math.min(cx, cy, W - cx, H - cy)) : Math.max(far, Rp * 2.2);
+      const g = ctx.createRadialGradient(cx, cy, Rp * 0.9, cx, cy, haloEnd);
       g.addColorStop(0, `rgba(255,255,255,${Math.min(1, 0.75 * I)})`);
       g.addColorStop(0.12, `rgba(200,200,200,${Math.min(1, 0.45 * I)})`);
       g.addColorStop(0.4, `rgba(70,70,70,${0.5 * I})`);
@@ -502,12 +517,17 @@ export function createVoid(
       ctx.globalAlpha = 1;
     }
 
-    // colour of the light
+    // colour of the light (transparent: only on the disk, or it would fill the clear area)
     if (opt.tint && opt.tint.toLowerCase() !== "#ffffff" && opt.tint.toLowerCase() !== "#fff") {
+      ctx.save();
+      if (clear) {
+        diskPath(cx, cy, Rp * 1.02);
+        ctx.clip();
+      }
       ctx.globalCompositeOperation = "multiply";
       ctx.fillStyle = opt.tint;
       ctx.fillRect(0, 0, W, H);
-      ctx.globalCompositeOperation = "source-over";
+      ctx.restore();
     }
 
     drawAvatar(cx, cy, Rp);
@@ -516,6 +536,11 @@ export function createVoid(
     // film grain
     if (opt.layers.grain && opt.grain > 0 && grainPat) {
       ctx.save();
+      // Transparent: keep the grain on the disk, or it would show as a grey square.
+      if (clear) {
+        diskPath(cx, cy, Rp * 1.02);
+        ctx.clip();
+      }
       ctx.globalAlpha = opt.grain;
       ctx.globalCompositeOperation = "overlay";
       ctx.translate((Math.random() * 180) | 0, (Math.random() * 180) | 0);

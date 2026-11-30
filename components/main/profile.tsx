@@ -34,12 +34,27 @@ export const Profile = () => {
               <div className="flex justify-center">
                 <div className="profile-medallion relative h-36 w-36 overflow-visible rounded-full bg-transparent p-0 shadow-lg sm:h-44 sm:w-44 md:h-48 md:w-48 lg:h-32 lg:w-32 xl:h-40 xl:w-40 2xl:h-48 2xl:w-48">
                   <div className="relative w-full h-full">
-                    {/* Void burst behind the avatar: the photo's transparent background
-                        lets the subject appear to step out of the light. The photo is
-                        drawn by <Image> on top, so Void only paints the background. */}
+                    {/* Void burst behind the avatar. Its background is transparent so the
+                        page theme shows through, and the light disk fills the whole photo
+                        circle (radius 0.43 of a canvas 8% larger on each side ≈ the circle's
+                        radius). The canvas bleeds slightly past the circle and fades out
+                        with a radial mask, so the halo and debris peek around the edge.
+                        The photo is drawn by <Image> on top, so Void's avatar layer is off. */}
                     {originalEffects && (
-                      <div className="absolute inset-0 z-0 overflow-hidden rounded-full">
-                        <VoidBackground className="block h-full w-full" radius={0.4} y={0.46} layers={{ avatar: false }} />
+                      <div
+                        className="pointer-events-none absolute -inset-[8%] z-0"
+                        style={{
+                          maskImage: "radial-gradient(circle closest-side, #000 86%, transparent 100%)",
+                          WebkitMaskImage: "radial-gradient(circle closest-side, #000 86%, transparent 100%)",
+                        }}
+                      >
+                        <VoidBackground
+                          className="block h-full w-full"
+                          background="transparent"
+                          radius={0.43}
+                          y={0.5}
+                          layers={{ avatar: false }}
+                        />
                       </div>
                     )}
 

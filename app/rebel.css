@@ -140,7 +140,7 @@ html[data-theme="rebel"] .profile-medallion {
 }
 
 html[data-theme="rebel"] .profile-portrait img {
-  filter: grayscale(1) contrast(1.3);
+  filter: contrast(1.1);
 }
 
 html[data-theme="rebel"] .profile-portrait .pixel-fire-img {

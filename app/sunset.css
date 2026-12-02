@@ -150,8 +150,8 @@ html[data-theme="sunset"] .profile-medallion {
   margin-bottom: 1rem;
   padding: 6px;
   border-radius: 999px;
-  background: linear-gradient(135deg, #ffe36e, #ff2e88 50%, #2de2e6);
-  box-shadow: 0 0 40px rgb(255 46 136 / 0.55), 0 0 90px rgb(255 154 61 / 0.25);
+  /* Transparent so the synthwave sun behind shows through the photo. */
+  background: transparent;
 }
 
 html[data-theme="sunset"] .profile-portrait img {

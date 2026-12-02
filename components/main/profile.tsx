@@ -112,7 +112,7 @@ export const Profile = () => {
                           lines={1.4}
                           debris={1.3}
                           grain={0.12}
-                          layers={{ avatar: false }}
+                          layers={{ avatar: false, crack: false }}
                         />
                       </div>
                     )}

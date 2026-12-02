@@ -34,16 +34,17 @@ html[data-theme="rebel"] .project-artwork {
   box-shadow: 5px 5px 0 #000;
 }
 
+/* Images keep their colours in Rebel; only a touch of contrast. */
 html[data-theme="rebel"] .project-artwork img,
 html[data-theme="rebel"] .service-artwork {
-  filter: grayscale(1) contrast(1.45);
+  filter: contrast(1.1);
 }
 
 html[data-theme="rebel"] .project-artwork::after {
   position: absolute;
   inset: 0;
-  background: rgb(229 0 28 / 0.25);
-  mix-blend-mode: multiply;
+  /* No red multiply tint over the screenshots: it skewed their colours. */
+  background: transparent;
   content: "";
   pointer-events: none;
 }
@@ -213,7 +214,7 @@ html[data-theme="rebel"] .project-detail-hero {
 }
 
 html[data-theme="rebel"] .project-detail-hero img {
-  filter: grayscale(1) contrast(1.3);
+  filter: contrast(1.1);
 }
 
 html[data-theme="rebel"] .project-detail-hero h2 {

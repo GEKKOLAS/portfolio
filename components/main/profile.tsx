@@ -7,14 +7,18 @@ import { BackgroundBeams } from "../ui/background-beams";
 // CosmicAura (../effects/cosmic-aura) used to sit behind the avatar; it is kept
 // in the repo, unused, in case it comes back.
 import { VoidBackground } from "../effects/void/void-background";
+import { BlazeBackground } from "../effects/blaze/blaze-background";
 import { PixelFireReveal } from "../effects/pixel-fire-reveal";
 import { ThemeSwitcher } from "../ui/theme-switcher";
 import { useOriginalEffects, usePortfolioTheme } from "../ui/theme-provider";
 import { SoundToggle } from "../ui/sound-toggle";
 
 export const Profile = () => {
-  const { isRebel, isSunset } = usePortfolioTheme();
+  const { isRebel, isSunset, isGrimoire, isTransitioning } = usePortfolioTheme();
   const originalEffects = useOriginalEffects();
+  // Ritual's fire mounts once the theme transition has finished, like the
+  // Original effects, so it never competes with the transition itself.
+  const ritualFire = isGrimoire && !isTransitioning;
   return (
     <div className="portfolio-profile relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden py-6 sm:py-10 md:py-12 lg:h-full lg:min-h-0 lg:py-4 xl:py-6 2xl:py-8">
       {originalEffects && (
@@ -55,6 +59,33 @@ export const Profile = () => {
                           background="transparent"
                           radius={0.29}
                           y={0.5}
+                          layers={{ avatar: false }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Ritual: a ring of fire (Blaze) burning around the medallion, like a
+                        summoning circle. Same layering as Void: transparent background,
+                        behind the nav and heading, faded out with a radial mask. The
+                        canvas is 2.1× the photo, and radius 0.26 puts the ring just
+                        outside the cream medallion and its dashed gold ring, so the
+                        flames rise around it rather than over the photo. */}
+                    {ritualFire && (
+                      <div
+                        className="pointer-events-none absolute -inset-[55%] -z-[1]"
+                        style={{
+                          maskImage: "radial-gradient(circle closest-side, #000 60%, transparent 100%)",
+                          WebkitMaskImage: "radial-gradient(circle closest-side, #000 60%, transparent 100%)",
+                        }}
+                      >
+                        <BlazeBackground
+                          className="block h-full w-full"
+                          background="transparent"
+                          shape="ring"
+                          palette="fire"
+                          radius={0.26}
+                          y={0.5}
+                          height={1.1}
                           layers={{ avatar: false }}
                         />
                       </div>

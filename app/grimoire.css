@@ -130,7 +130,9 @@ html[data-theme="grimoire"] .nav-item:hover {
 html[data-theme="grimoire"] .profile-medallion {
   margin-bottom: 1.5rem;
   padding: 6px;
-  background: #e9dbbe;
+  /* Ember: dark maroon at the centre heating up to orange at the rim, so the
+     circle reads as lit by the Blaze ring burning around it. */
+  background: radial-gradient(circle at 50% 55%, #3a0c10 0%, #2b0e11 45%, #7a1a12 82%, #c2410c 100%);
   box-shadow: 0 0 0 3px #2b0e11, 8px 8px 0 #0b0304;
 }
 

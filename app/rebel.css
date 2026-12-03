@@ -133,12 +133,14 @@ html[data-theme="rebel"] .nav-item > span {
 html[data-theme="rebel"] .profile-medallion {
   margin-bottom: 1.3rem;
   padding: 8px;
-  background: #fff;
+  /* Transparent so the cracked Void disk behind shows inside the circle;
+     the disk's jagged white rim replaces the plain white ring. */
+  background: transparent;
   box-shadow: 10px 10px 0 #000;
 }
 
 html[data-theme="rebel"] .profile-portrait img {
-  filter: grayscale(1) contrast(1.3);
+  filter: contrast(1.1);
 }
 
 html[data-theme="rebel"] .profile-portrait .pixel-fire-img {

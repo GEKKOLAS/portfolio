@@ -8,6 +8,7 @@ import { BackgroundBeams } from "../ui/background-beams";
 // in the repo, unused, in case it comes back.
 import { VoidBackground } from "../effects/void/void-background";
 import { BlazeBackground } from "../effects/blaze/blaze-background";
+import { SynthSunBackground } from "../effects/synth-sun/synth-sun-background";
 import { PixelFireReveal } from "../effects/pixel-fire-reveal";
 import { ThemeSwitcher } from "../ui/theme-switcher";
 import { useOriginalEffects, usePortfolioTheme } from "../ui/theme-provider";
@@ -19,6 +20,8 @@ export const Profile = () => {
   // Ritual's fire mounts once the theme transition has finished, like the
   // Original effects, so it never competes with the transition itself.
   const ritualFire = isGrimoire && !isTransitioning;
+  const rebelInk = isRebel && !isTransitioning;
+  const sunsetSun = isSunset && !isTransitioning;
   return (
     <div className="portfolio-profile relative flex min-h-[100svh] w-full flex-col items-center justify-center overflow-hidden py-6 sm:py-10 md:py-12 lg:h-full lg:min-h-0 lg:py-4 xl:py-6 2xl:py-8">
       {originalEffects && (
@@ -88,6 +91,43 @@ export const Profile = () => {
                           height={1.1}
                           layers={{ avatar: false }}
                         />
+                      </div>
+                    )}
+
+                    {/* Rebel: the Void burst in ink, like a comic panel exploding behind
+                        the photo. Same placement as Original's Void. */}
+                    {rebelInk && (
+                      <div
+                        className="pointer-events-none absolute -inset-[40%] -z-[1]"
+                        style={{
+                          maskImage: "radial-gradient(circle closest-side, #000 55%, transparent 100%)",
+                          WebkitMaskImage: "radial-gradient(circle closest-side, #000 55%, transparent 100%)",
+                        }}
+                      >
+                        <VoidBackground
+                          className="block h-full w-full"
+                          background="transparent"
+                          radius={0.3}
+                          y={0.5}
+                          lines={1.4}
+                          debris={1.3}
+                          grain={0.12}
+                          layers={{ avatar: false, crack: false }}
+                        />
+                      </div>
+                    )}
+
+                    {/* Sunset: a striped synthwave sun rising behind the photo, with a
+                        neon grid scrolling towards the horizon below it. */}
+                    {sunsetSun && (
+                      <div
+                        className="pointer-events-none absolute -inset-[55%] -z-[1]"
+                        style={{
+                          maskImage: "radial-gradient(circle closest-side, #000 62%, transparent 100%)",
+                          WebkitMaskImage: "radial-gradient(circle closest-side, #000 62%, transparent 100%)",
+                        }}
+                      >
+                        <SynthSunBackground className="block h-full w-full" radius={0.32} y={0.44} />
                       </div>
                     )}
 

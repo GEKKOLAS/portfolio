@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { SDF_SIZE, SHAPES, shapeField } from "./blob-shapes";
 
 // Prism palette, top → bottom: soft colour spots drifting inside the blob.
 const BASE = "#4fa9f6";
@@ -40,6 +41,21 @@ const SPLIT_BACK = 1.6;
 // (checked numerically over random phases and directions).
 const SPLIT_REACH: [number, number] = [3.0, 3.4];
 
+// Now and then the blob melts into a silhouette (globe, </>, gear, chart,
+// lightbulb), holds it, then melts back. Desktop: also when the cursor comes
+// near it, holding while the cursor stays close.
+const SHAPE_EVERY: [number, number] = [15, 25];
+const SHAPE_FIRST: [number, number] = [10, 14];
+const SHAPE_IN = 1.3;
+const SHAPE_HOLD = 3;
+const SHAPE_OUT = 1.3;
+// Pause after melting back before the cursor can trigger the next shape.
+const SHAPE_COOLDOWN = 1.5;
+// Half the side of the square a shape is drawn in, in core radii.
+const SHAPE_HALF = 1.25;
+// Cursor counts as "on the blob" within this many core radii of its centre.
+const HOVER_REACH = 1.3;
+
 type Droplet = { angle: number; age: number; size: number; reach: number; phase: number };
 // lut holds (r × radius(angle, t))² for LUT_SIZE angles around the ball.
 type Ball = { x: number; y: number; r: number; lut: Float32Array };
@@ -73,6 +89,8 @@ const SEGMENTS: number[][] = [
  * A liquid gradient blob behind the content, fixed to the viewport. Canvas 2D,
  * no dependencies. It wanders slowly to random points, keeps morphing, and
  * every few seconds a droplet stretches away, floats free and melts back in.
+ * Every 15–25 s it melts into a silhouette (globe, </>, gear, chart, lightbulb)
+ * for a few seconds; on desktop, also when the cursor comes near it.
  *
  * Desktop: it roams only over the content column on the right (`.right-scroll`),
  * leaving the profile panel clear. Phones (`mobile`): it roams the whole
@@ -171,6 +189,64 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
       return f;
     };
 
+    // Shape state: m is how far the outline has melted into the shape (0–1).
+    const fields = SHAPES.map(shapeField);
+    const shape = {
+      index: Math.floor(Math.random() * SHAPES.length),
+      phase: "idle" as "idle" | "in" | "hold" | "out",
+      time: 0,
+      next: rand(SHAPE_FIRST[0], SHAPE_FIRST[1]),
+      cooldown: 0,
+      m: 0,
+      // Placement for this frame: centre, half size, tilt.
+      cx: 0,
+      cy: 0,
+      half: 1,
+      cos: 1,
+      sin: 0,
+      // Distance scale of the shape's field, in CSS pixels.
+      soft: 1,
+    };
+
+    // Signed distance (CSS px) from the current shape's outline, negative inside.
+    const shapeDistance = (x: number, y: number) => {
+      const dx = x - shape.cx;
+      const dy = y - shape.cy;
+      const lx = dx * shape.cos + dy * shape.sin;
+      const ly = -dx * shape.sin + dy * shape.cos;
+      const toTexel = SDF_SIZE / (shape.half * 2);
+      const u = (lx + shape.half) * toTexel - 0.5;
+      const v = (ly + shape.half) * toTexel - 0.5;
+      const max = SDF_SIZE - 1;
+      const cu = Math.min(max, Math.max(0, u));
+      const cv = Math.min(max, Math.max(0, v));
+      const i0 = Math.min(max - 1, cu | 0);
+      const j0 = Math.min(max - 1, cv | 0);
+      const fu = cu - i0;
+      const fv = cv - j0;
+      const sdf = fields[shape.index];
+      const a = sdf[j0 * SDF_SIZE + i0];
+      const b = sdf[j0 * SDF_SIZE + i0 + 1];
+      const c = sdf[(j0 + 1) * SDF_SIZE + i0];
+      const d = sdf[(j0 + 1) * SDF_SIZE + i0 + 1];
+      let dist = a + (b - a) * fu + (c - a + (d - c - b + a) * fu) * fv;
+      // Outside the box: add the distance to it.
+      dist += Math.hypot(u - cu, v - cv);
+      return dist / toTexel;
+    };
+
+    // The blob's field, blended towards the shape in log space (like
+    // interpolating distance fields), so the outline morphs instead of fading.
+    // The metaball field is capped so its huge core doesn't keep holes in the
+    // shape (the gear's centre, the globe's gaps) filled until the very end.
+    const sampleAt = (x: number, y: number) => {
+      const m = shape.m;
+      if (m <= 0) return fieldAt(x, y);
+      const s = Math.exp(-shapeDistance(x, y) / shape.soft);
+      if (m >= 1) return s;
+      return Math.pow(Math.min(fieldAt(x, y), 6) + 1e-6, 1 - m) * Math.pow(s, m);
+    };
+
     // Colour spots drifting through the blob, centred on (cx, cy).
     const paintColours = (cx: number, cy: number, size: number, t: number) => {
       ctx.fillStyle = BASE;
@@ -208,6 +284,14 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         x1 = Math.max(x1, b.x + m);
         y1 = Math.max(y1, b.y + m);
       }
+      if (shape.m > 0) {
+        // Covers the rotated box with room for the field to drop below 1.
+        const m = shape.half * 1.5;
+        x0 = Math.min(x0, shape.cx - m);
+        y0 = Math.min(y0, shape.cy - m);
+        x1 = Math.max(x1, shape.cx + m);
+        y1 = Math.max(y1, shape.cy + m);
+      }
       const gx0 = Math.floor(x0 / grid);
       const gy0 = Math.floor(y0 / grid);
       const nx = Math.ceil(x1 / grid) - gx0 + 1;
@@ -219,7 +303,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
         const y = (gy0 + j) * grid;
         for (let i = 0; i < nx; i++) {
           const border = i === 0 || j === 0 || i === nx - 1 || j === ny - 1;
-          values[j * nx + i] = border ? 0 : fieldAt((gx0 + i) * grid, y);
+          values[j * nx + i] = border ? 0 : sampleAt((gx0 + i) * grid, y);
         }
       }
 
@@ -283,7 +367,7 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
             hCount + j * nx + i, // left
           ];
           if (c === 5 || c === 10) {
-            const centreIn = fieldAt((gx0 + i + 0.5) * grid, (gy0 + j + 0.5) * grid) >= THRESHOLD;
+            const centreIn = sampleAt((gx0 + i + 0.5) * grid, (gy0 + j + 0.5) * grid) >= THRESHOLD;
             // 5 = tr+bl, 10 = tl+br. Joined through the centre → cut off the other two corners.
             const pairs =
               (c === 5) === centreIn
@@ -335,22 +419,107 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
       return any;
     };
 
+    // Desktop: last cursor position, in CSS pixels (null when it left the page).
+    let pointer: { x: number; y: number } | null = null;
+    const onPointerMove = (e: PointerEvent) => {
+      pointer = e.pointerType === "mouse" ? { x: e.clientX, y: e.clientY } : null;
+    };
+    const onPointerOut = (e: PointerEvent) => {
+      if (!e.relatedTarget) pointer = null;
+    };
+    if (!mobile) {
+      window.addEventListener("pointermove", onPointerMove, { passive: true });
+      document.addEventListener("pointerout", onPointerOut);
+    }
+
+    // Park the blob where the whole shape fits on screen (desktop: inside the column).
+    const parkForShape = (R: number) => {
+      const half = R * SHAPE_HALF * 1.05;
+      const clamp = (v: number, lo: number, hi: number) => (hi > lo ? Math.min(hi, Math.max(lo, v)) : (lo + hi) / 2);
+      target.x = clamp(pos.x, area.left + Math.max(half, mobile ? half : R * 1.45), area.left + area.width - half);
+      target.y = clamp(pos.y, half, h - half);
+    };
+
+    const updateShape = (t: number, dt: number, R: number) => {
+      const near = !!pointer && Math.hypot(pointer.x - pos.x, pointer.y - pos.y) < R * HOVER_REACH;
+      const start = () => {
+        shape.index = (shape.index + 1) % SHAPES.length;
+        shape.phase = "in";
+        shape.time = 0;
+        measureArea();
+        parkForShape(R);
+      };
+      shape.time += dt;
+      switch (shape.phase) {
+        case "idle":
+          shape.next -= dt;
+          shape.cooldown -= dt;
+          if (shape.next <= 0 || (near && shape.cooldown <= 0)) start();
+          break;
+        case "in":
+          if (shape.time >= SHAPE_IN) {
+            shape.phase = "hold";
+            shape.time = 0;
+          }
+          break;
+        case "hold":
+          // Stays while the cursor is on it.
+          if (shape.time >= SHAPE_HOLD && !near) {
+            shape.phase = "out";
+            shape.time = 0;
+          }
+          break;
+        case "out":
+          if (near) {
+            // Cursor came back: reverse from where it is.
+            const m = shape.m;
+            shape.phase = "in";
+            shape.time = SHAPE_IN * (m < 0.5 ? Math.sqrt(m / 2) : 1 - Math.sqrt(2 * (1 - m)) / 2);
+          } else if (shape.time >= SHAPE_OUT) {
+            shape.phase = "idle";
+            shape.next = rand(SHAPE_EVERY[0], SHAPE_EVERY[1]);
+            shape.cooldown = SHAPE_COOLDOWN;
+          }
+          break;
+      }
+      shape.m =
+        shape.phase === "idle"
+          ? 0
+          : shape.phase === "in"
+            ? ease(Math.min(1, shape.time / SHAPE_IN))
+            : shape.phase === "hold"
+              ? 1
+              : 1 - ease(Math.min(1, shape.time / SHAPE_OUT));
+      // Placement: follows the body, breathing and tilting slightly.
+      const tilt = 0.07 * Math.sin(t * 0.35);
+      shape.cx = pos.x;
+      shape.cy = pos.y;
+      shape.half = R * SHAPE_HALF * (1 + 0.025 * Math.sin(t * 0.8));
+      shape.cos = Math.cos(tilt);
+      shape.sin = Math.sin(tilt);
+      shape.soft = R * 0.12;
+    };
+
     const step = (t: number, dt: number) => {
       const R = coreRadius();
+      updateShape(t, dt, R);
+      const shaping = shape.phase !== "idle";
 
       // Wander: ease towards a random point, pick a new one now and then.
+      // While showing a shape it stays parked so the shape is readable.
       wanderTimer -= dt;
       const dx = target.x - pos.x;
       const dy = target.y - pos.y;
-      if (wanderTimer <= 0 || dx * dx + dy * dy < (R * 0.3) ** 2) pickTarget();
-      const k = 1 - Math.exp(-dt * WANDER_EASE);
+      if (!shaping && (wanderTimer <= 0 || dx * dx + dy * dy < (R * 0.3) ** 2)) pickTarget();
+      // Settles quickly when parking for a shape, so it reads while still.
+      const k = 1 - Math.exp(-dt * (shaping ? 2.5 : WANDER_EASE));
       pos.x += dx * k;
       pos.y += dy * k;
 
       // Droplets: spawn every few seconds, at most two at a time, aimed roughly
       // at the middle of the roaming area so they stay visible.
       splitTimer -= dt;
-      if (splitTimer <= 0 && droplets.length < 2) {
+      if (splitTimer <= 0 && droplets.length < 2 && !shaping) {
         const towardCentre = Math.atan2(h / 2 - pos.y, area.left + area.width / 2 - pos.x);
         let angle = towardCentre + rand(-1, 1);
         const size = rand(0.42, 0.55);
@@ -438,6 +607,8 @@ export function GradientBlobBackground({ mobile = false }: { mobile?: boolean })
     return () => {
       cancelAnimationFrame(frame);
       window.removeEventListener("resize", resize);
+      window.removeEventListener("pointermove", onPointerMove);
+      document.removeEventListener("pointerout", onPointerOut);
     };
   }, [mobile]);
 

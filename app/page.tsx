@@ -9,6 +9,7 @@ import SplashCursor from "@/components/ui/splashCursor";
 import { FireRevealOverlay } from "@/components/effects/fire-reveal-overlay";
 import { ScrollLineDrawing } from "@/components/effects/scroll-line-drawing";
 import { GradientBlobBackground } from "@/components/effects/gradient-blob-background";
+import { SunsetBackdrop } from "@/components/effects/sunset-backdrop/sunset-backdrop";
 import { LoaderFour } from "@/components/ui/loader";
 import { useIsMobile } from "@/lib/use-is-mobile";
 import { useOriginalEffects, usePortfolioTheme } from "@/components/ui/theme-provider";
@@ -18,7 +19,7 @@ import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 
 export default function Home() {
   const isMobile = useIsMobile();
-  const { isOriginal } = usePortfolioTheme();
+  const { isOriginal, isSunset } = usePortfolioTheme();
   const originalEffects = useOriginalEffects();
   const reduceMotion = useReducedMotion();
   const [loading, setLoading] = React.useState(true);
@@ -149,6 +150,7 @@ export default function Home() {
           {/* Fluid-simulation WebGL cursor is too heavy for mobile GPUs and
               causes the tab to run out of memory and reload; desktop only. */}
           {/* Canvas 2D and light enough for phones, unlike the WebGL effects below. */}
+          {isSunset && <SunsetBackdrop />}
           {originalEffects && !reduceMotion && <GradientBlobBackground mobile={isMobile} />}
           {!isMobile && originalEffects && !reduceMotion && <SplashCursor />}
 

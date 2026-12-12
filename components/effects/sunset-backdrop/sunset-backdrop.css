@@ -1,0 +1,60 @@
+/* Four scenes, 12 s each: fade in over ~4 s, hold, fade out while the next
+   one fades in. Each scene is offset by its index; the first starts already
+   visible (negative delay). */
+.sunset-backdrop {
+  --scene-time: 12s;
+  --scenes: 4;
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #1a0b2e;
+}
+
+.sunset-backdrop-scene {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 60%;
+  opacity: 0;
+  transform-origin: 50% 60%;
+  will-change: opacity, transform;
+  animation: sunset-scene calc(var(--scene-time) * var(--scenes)) linear infinite both;
+  animation-delay: calc(var(--scene) * var(--scene-time) - 4s);
+}
+
+@keyframes sunset-scene {
+  0% { opacity: 0; transform: scale(1.14) translate3d(1.5%, 0, 0); }
+  8.33% { opacity: 1; }
+  25% { opacity: 1; }
+  33.33% { opacity: 0; transform: scale(1.02) translate3d(-1.5%, 0, 0); }
+  100% { opacity: 0; transform: scale(1.02) translate3d(-1.5%, 0, 0); }
+}
+
+/* Keeps text readable: a dusk shade behind the profile column, a light veil
+   over everything, and a darker floor. */
+.sunset-backdrop-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(90deg, rgb(26 11 46 / 0.62) 0, rgb(26 11 46 / 0.45) 28%, rgb(26 11 46 / 0.12) 40%),
+    linear-gradient(180deg, rgb(26 11 46 / 0.25), rgb(26 11 46 / 0.1) 40%, rgb(26 11 46 / 0.55));
+}
+
+@media (max-width: 1023px) {
+  .sunset-backdrop-shade {
+    background: linear-gradient(180deg, rgb(26 11 46 / 0.45), rgb(26 11 46 / 0.3) 45%, rgb(26 11 46 / 0.6));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sunset-backdrop-scene {
+    animation: none;
+  }
+  .sunset-backdrop-scene:first-child {
+    opacity: 1;
+  }
+}

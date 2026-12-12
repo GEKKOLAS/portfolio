@@ -251,15 +251,16 @@ html[data-theme="sunset"] .nav-item:hover {
   text-shadow: 0 0 10px rgb(45 226 230 / 0.7);
 }
 
-/* Night-glass panels so text stays readable over the bright sky. */
+/* Night-glass panels over the background scenes. */
 html[data-theme="sunset"] .theme-paper {
   border: 1px solid rgb(255 46 136 / 0.45);
   border-radius: 22px;
-  background: linear-gradient(160deg, rgb(36 16 61 / 0.9), rgb(26 11 46 / 0.86));
+  /* See-through so the background scenes show; a light blur keeps text legible. */
+  background: linear-gradient(160deg, rgb(36 16 61 / 0.5), rgb(26 11 46 / 0.42));
   box-shadow: 0 0 0 1px rgb(45 226 230 / 0.12), 0 24px 70px -24px rgb(255 46 136 / 0.55);
   color: var(--sunset-text);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(6px) saturate(1.15);
+  backdrop-filter: blur(6px) saturate(1.15);
 }
 
 html[data-theme="sunset"] .theme-paper:hover {

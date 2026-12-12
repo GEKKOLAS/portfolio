@@ -7,6 +7,7 @@ import "./sunset.css";
 import { portfolioThemeNames } from "@/lib/portfolio-themes";
 import { ThemeProvider } from "../components/ui/theme-provider";
 import { VisitBeacon } from "../components/visit-beacon";
+import { ThemeFavicon } from "../components/ui/theme-favicon";
 import { Tangerine } from "next/font/google";
 import { FULL_NAME, PROFILES, ROLE, SITE_URL } from "@/lib/site";
 
@@ -97,6 +98,7 @@ export default function RootLayout({
           enableColorScheme={false}
         >
 
+          <ThemeFavicon />
           {children}
         </ThemeProvider>
         <VisitBeacon />

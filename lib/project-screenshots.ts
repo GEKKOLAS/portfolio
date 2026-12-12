@@ -48,6 +48,19 @@ export const projectScreenshots: Record<string, RepositoryScreenshot[]> = {
   "Atelliers": [
     { src: "/projects/atelliers/atelliers-home.png", alt: "Atelliers: Studio homepage", caption: "Studio homepage" },
   ],
+  // GEKKOLAS/Kambio @ 20770482c43f9cee434e64ba3562ad655fb31355
+  // Source directory: docs/screenshots/
+  "Kambio": [
+    { src: "/projects/kambio/web-inicio.png", alt: "Kambio: Customer home with estimated net worth, balances per currency and recent activity", caption: "Customer home" },
+    { src: "/projects/kambio/web-convertir.png", alt: "Kambio: Currency conversion with a locked quote and countdown", caption: "Conversion with a locked quote" },
+    { src: "/projects/kambio/web-bitcoin.png", alt: "Kambio: Bitcoin deposits by confirmations and a withdrawal under compliance review", caption: "Bitcoin deposits and withdrawals" },
+    { src: "/projects/kambio/movil-inicio.png", alt: "Kambio: Customer home on a phone, dark theme", caption: "Mobile home · dark theme" },
+    { src: "/projects/kambio/movil-bitcoin.png", alt: "Kambio: Bitcoin page on a phone, light theme", caption: "Mobile Bitcoin · light theme" },
+    { src: "/projects/kambio/backoffice-alertas.png", alt: "Kambio backoffice: AML alert queue with a reasoned rejection", caption: "Backoffice · AML alerts" },
+    { src: "/projects/kambio/backoffice-cliente.png", alt: "Kambio backoffice: Customer profile with accounts, risk and freeze status", caption: "Backoffice · customer profile" },
+    { src: "/projects/kambio/backoffice-conciliacion.png", alt: "Kambio backoffice: Ledger reconciliation and Bitcoin custody", caption: "Backoffice · reconciliation and custody" },
+    { src: "/projects/kambio/backoffice-kyc.png", alt: "Kambio backoffice: KYC document review", caption: "Backoffice · KYC review" },
+  ],
   // GEKKOLAS/halcyon @ 4c547ec237d3bc9608af95b1b5e863edbad11016
   // Source directory: docs/screenshots/
   "Halcyon": [

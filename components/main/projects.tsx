@@ -84,16 +84,16 @@ const projects: DevProject[] = [
     ],
   },
   {
-    title: "Skylift",
-    subtitle: "Drone delivery platform",
+    title: "Kambio",
+    subtitle: "Digital banking platform",
     description:
-      "An avionics-inspired mission-control interface for drone delivery, combining order dispatch, fleet management, live map tracking, and real-time telemetry.",
-    imagePlaceholder: "No product screenshot published in the repository",
-    href: "https://github.com/GEKKOLAS/frontend",
-    stack: ["Next.js 15", "React 19", "TypeScript", "Clerk", "MapLibre", "STOMP"],
-    highlights: ["Live tracking and telemetry", "Order dispatch workflow", "Authenticated fleet console"],
+      "A digital bank with accounts in COP, ILS, USD and Bitcoin, peer-to-peer transfers and instant conversion, built on a double-entry ledger, event-driven microservices and security aligned with the OWASP Top 10.",
+    stack: [".NET 10", "Angular 22", "SQL Server", "RabbitMQ", "Keycloak", "Bitcoin Core", "Docker"],
+    highlights: ["Double-entry ledger", "Bitcoin withdrawals as an orchestrated saga", "AML compliance backoffice"],
     details: [
-      "Clerk protects the operations console and supplies the API token. MapLibre renders the delivery map, while STOMP over SockJS streams drone position and battery readings into a cockpit-style telemetry display.",
+      "Four Clean Architecture services (Ledger, Identity, Crypto, Compliance) each own their SQL Server database and talk through RabbitMQ with an outbox and inbox. The Ledger is the single source of truth for money: every movement is a double-entry transaction whose entries sum to zero per currency.",
+      "Bitcoin custody is watch-only: the Crypto service knows only the xpub, credits deposits after three confirmations and builds withdrawals as PSBTs for a separate signer. Compliance applies AML rules (large amounts, velocity, structuring, sanctioned destinations), can freeze a customer instantly and records every analyst decision in an append-only audit log.",
+      "A customer web app and a staff backoffice (Angular, signals, no zone.js) sign in through Keycloak with PKCE. Daily reconciliation and hourly proof of reserves check the books. Demo project: Bitcoin runs on regtest and bank rails are simulated.",
     ],
   },
   {

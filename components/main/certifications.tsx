@@ -2,23 +2,13 @@
 
 import Image from "next/image";
 import { type PointerEvent, useCallback, useEffect, useRef, useState } from "react";
-import {
-  IconArrowUpRight,
-  IconBrain,
-  IconBrandPython,
-  IconChartArrowsVertical,
-  IconNetwork,
-  IconRobot,
-  IconRosette,
-  IconUsersGroup,
-} from "@tabler/icons-react";
+import { IconArrowUpRight } from "@tabler/icons-react";
 import { Modal } from "@/components/ui/modal";
 
 type Certification = {
   title: string;
   badgeTitle: string;
-  badgeIcon: typeof IconBrain;
-  badgeColor: string;
+  badge: string;
   issuer: string;
   badgeIssuer: string;
   date: string;
@@ -34,10 +24,34 @@ type Certification = {
 
 const certifications: Certification[] = [
   {
+    title: "Curso de Programación en SQL",
+    badgeTitle: "SQL Programming",
+    badge: "/badges/sql.webp",
+    issuer: "Héctor de León · via Udemy",
+    badgeIssuer: "Udemy",
+    date: "Dec 2026",
+    meta: "5.5 hours",
+    id: "UC-fe81b7da-79e7-41c1-9fb5-3464551f117a",
+    href: "https://ude.my/UC-fe81b7da-79e7-41c1-9fb5-3464551f117a",
+    file: "/certificates/sql.pdf",
+    preview: { src: "/certificates/sql.jpg", width: 1600, height: 1190 },
+  },
+  {
+    title: "Foundations of Project Management",
+    badgeTitle: "Foundations of Project Management",
+    badge: "/badges/project-management.webp",
+    issuer: "Google · via Coursera",
+    badgeIssuer: "Google",
+    date: "Dec 2026",
+    id: "BISUGI039UEL",
+    href: "https://coursera.org/verify/BISUGI039UEL",
+    file: "/certificates/project-management.pdf",
+    preview: { src: "/certificates/project-management.jpg", width: 1600, height: 1237 },
+  },
+  {
     title: "Bootcamp Express: Desarrollo de agentes con Microsoft Foundry",
     badgeTitle: "AI Agents with Microsoft Foundry",
-    badgeIcon: IconRobot,
-    badgeColor: "text-sky-600 dark:text-sky-300",
+    badge: "/badges/foundry-agents.webp",
     issuer: "Código Facilito",
     badgeIssuer: "Código Facilito",
     date: "Nov 2026",
@@ -49,8 +63,7 @@ const certifications: Certification[] = [
   {
     title: "AI in Digital Marketing and E-commerce",
     badgeTitle: "AI & Digital Marketing",
-    badgeIcon: IconChartArrowsVertical,
-    badgeColor: "text-yellow-600 dark:text-yellow-300",
+    badge: "/badges/ai-marketing.webp",
     issuer: "Google · via Udemy",
     badgeIssuer: "Google",
     date: "Oct 2026",
@@ -63,8 +76,7 @@ const certifications: Certification[] = [
   {
     title: "Google AI Professional Certificate",
     badgeTitle: "Google AI Professional",
-    badgeIcon: IconBrain,
-    badgeColor: "text-purple-600 dark:text-purple-300",
+    badge: "/badges/google-ai.webp",
     issuer: "Google · via Udemy",
     badgeIssuer: "Google",
     date: "Sep 2026",
@@ -77,8 +89,7 @@ const certifications: Certification[] = [
   {
     title: "Masterclass: MCP para empresas",
     badgeTitle: "MCP for Business",
-    badgeIcon: IconNetwork,
-    badgeColor: "text-cyan-700 dark:text-cyan-300",
+    badge: "/badges/mcp-business.webp",
     issuer: "Código Facilito",
     badgeIssuer: "Código Facilito",
     date: "Jun 2026",
@@ -90,8 +101,7 @@ const certifications: Certification[] = [
   {
     title: "Masterclass de Python e IA Agéntica para Empresas",
     badgeTitle: "Python & Agentic AI",
-    badgeIcon: IconBrandPython,
-    badgeColor: "text-fuchsia-600 dark:text-fuchsia-300",
+    badge: "/badges/python-agentic.webp",
     issuer: "Código Facilito",
     badgeIssuer: "Código Facilito",
     date: "Jun 2026",
@@ -103,8 +113,7 @@ const certifications: Certification[] = [
   {
     title: "Registered Scrum Basics™",
     badgeTitle: "Scrum Basics™",
-    badgeIcon: IconUsersGroup,
-    badgeColor: "text-green-700 dark:text-green-300",
+    badge: "/badges/scrum-basics.webp",
     issuer: "Agile Education · Scrum Inc.",
     badgeIssuer: "Scrum Inc.",
     date: "Jun 2026",
@@ -164,9 +173,8 @@ export const Certifications = () => {
         </div>
         <p className="text-xs text-zinc-500 dark:text-zinc-400">Explore a badge to view its certificate</p>
       </div>
-      <ul className="relative grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 xl:grid-cols-6">
+      <ul className="relative grid grid-cols-2 gap-2 sm:grid-cols-3 sm:gap-3 lg:grid-cols-4">
         {certifications.map((cert) => {
-          const BadgeIcon = cert.badgeIcon;
 
           return (
             <li key={cert.id} className="min-w-0">
@@ -184,12 +192,14 @@ export const Certifications = () => {
                 onBlur={cancelHover}
                 className="group relative flex h-full w-full cursor-pointer flex-col items-center rounded-2xl border border-transparent px-2 py-4 text-center transition-all duration-300 hover:-translate-y-1 hover:border-yellow-400/25 hover:bg-white/65 hover:shadow-[0_12px_30px_-20px_rgba(0,0,0,0.4)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-yellow-500 motion-reduce:transform-none motion-reduce:transition-none dark:hover:bg-white/[0.04]"
               >
-                <span aria-hidden="true" className={`relative mb-3 flex h-[5.25rem] w-[5.25rem] items-center justify-center transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none ${cert.badgeColor}`}>
-                  <span className="absolute inset-2 rounded-full bg-current opacity-10" />
-                  <IconRosette className="absolute inset-0 h-full w-full" stroke={1.15} />
-                  <span className="absolute inset-3 rounded-full border border-current opacity-30" />
-                  <BadgeIcon className="relative h-8 w-8" stroke={1.5} />
-                </span>
+                <Image
+                  src={cert.badge}
+                  alt=""
+                  width={84}
+                  height={84}
+                  unoptimized
+                  className="mb-3 h-[5.25rem] w-[5.25rem] transition-transform duration-300 group-hover:scale-105 motion-reduce:transform-none"
+                />
                 <span className="text-[13px] font-semibold leading-5 text-zinc-950 dark:text-white">{cert.badgeTitle}</span>
                 <span className="mt-auto pt-1 text-[11px] text-zinc-600 dark:text-zinc-400">{cert.badgeIssuer}</span>
                 <span className="mt-1 text-[10px] tracking-wide text-zinc-500 dark:text-zinc-500">{cert.date}</span>

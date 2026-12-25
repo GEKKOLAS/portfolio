@@ -1,0 +1,23 @@
+/* The shared print layer: white paper with the halftone on top, behind the
+   content and clipped (from JS) to the cards on screen. */
+.riso-cards {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  visibility: hidden;
+  background: #fff;
+}
+
+.riso-cards canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  /* Light enough that the cards' black text stays easy to read. */
+  opacity: 0.26;
+}
+
+/* The cards let the shared print show through instead of painting their own white. */
+html.riso-cards-on[data-theme="rebel"] .right-scroll .theme-paper {
+  background: transparent;
+}

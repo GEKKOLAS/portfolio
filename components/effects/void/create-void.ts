@@ -12,6 +12,8 @@ export type VoidLayers = {
   crack: boolean;
   rim: boolean;
   debris: boolean;
+  /** Dark specks floating inside the disk (part of the debris). */
+  specks: boolean;
   lines: boolean;
   glow: boolean;
   grain: boolean;
@@ -76,7 +78,7 @@ type Line = { a: number; r0: number; len: number; w: number; al: number; life: n
 type Part = { x: number; y: number; vx: number; vy: number; sz: number; rot: number; vr: number; life: number; max: number; inside: boolean };
 type Drawable = HTMLImageElement | ImageBitmap | HTMLCanvasElement;
 
-const DEFAULT_LAYERS: VoidLayers = { crack: true, rim: true, debris: true, lines: true, glow: true, grain: true, avatar: true };
+const DEFAULT_LAYERS: VoidLayers = { crack: true, rim: true, debris: true, specks: true, lines: true, glow: true, grain: true, avatar: true };
 
 export function createVoid(
   canvas: HTMLCanvasElement,
@@ -439,7 +441,7 @@ export function createVoid(
       ctx.restore();
     }
     // inner floating specks
-    if (opt.layers.debris) {
+    if (opt.layers.debris && opt.layers.specks) {
       ctx.fillStyle = "#151515";
       for (const p of parts)
         if (p.inside) {

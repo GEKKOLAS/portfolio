@@ -62,7 +62,8 @@ export const Profile = () => {
                           background="transparent"
                           radius={0.29}
                           y={0.5}
-                          layers={{ avatar: false }}
+                          // A clean disk: no cracks, specks or film grain inside.
+                          layers={{ avatar: false, crack: false, specks: false, grain: false }}
                         />
                       </div>
                     )}

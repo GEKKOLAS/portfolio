@@ -2,154 +2,102 @@
 
 import { useEffect, useRef } from "react";
 import ColourfulText from "@/components/ui/colourful-text";
+import { createVoid } from "@/components/effects/void/create-void";
+import { createBlaze } from "@/components/effects/blaze/create-blaze";
+import { createRiso } from "@/components/effects/riso/create-riso";
+import { createBlob } from "@/components/effects/library/create-blob";
+import { createBorder } from "@/components/effects/library/create-border";
 
-type DesignComponent = {
+type Controller = { destroy(): void };
+type Piece = {
   name: string;
-  kind: string;
-  description: string;
-  tags: string[];
-  // Where it runs live on this site, if anywhere.
-  liveOn?: string;
-  clip: string;
+  // Borders style that lights up around the piece on hover or focus.
+  border: "bloom" | "void" | "blaze" | "gothic" | "deco" | "circuit";
+  mount: (canvas: HTMLCanvasElement) => Controller;
+  // Let the canvas reach past the frame, for effects whose light spills out.
+  bleed?: boolean;
 };
 
-// The motion components of my UI library. Each clip is a seamless loop
-// captured frame by frame from the component's own demo page.
-const components: DesignComponent[] = [
+// The UI library's components, running live with transparent backgrounds so
+// they sit directly on the page. Each one pauses itself while off screen.
+const pieces: Piece[] = [
   {
     name: "Bloom",
-    kind: "Living gradient",
-    description:
-      "A soft colour blob that keeps reshaping itself, filled with pools of colour drifting past each other. A light alternative to video or 3D mesh gradients.",
-    tags: ["Canvas 2D", "Metaballs", "4 palettes"],
-    liveOn: "Background of the Original theme",
-    clip: "bloom",
+    border: "bloom",
+    mount: (canvas) => createBlob(canvas, { x: 0.5, y: 0.5, rx: 0.34, ry: 0.36, morph: 0.28 }),
   },
   {
     name: "Void",
-    kind: "Profile picture effect",
-    description:
-      "A blinding disk that cracks open behind a profile photo, with shards, speed lines and film grain. Every texture is generated in code; no image files.",
-    tags: ["Canvas 2D", "Procedural textures", "Photo cutout"],
-    liveOn: "Behind the profile photo, Original and Rebel themes",
-    clip: "void",
+    border: "void",
+    bleed: true,
+    mount: (canvas) =>
+      createVoid(canvas, { avatar: null, background: "transparent", radius: 0.22, layers: { avatar: false } }),
   },
   {
     name: "Blaze",
-    kind: "Procedural fire",
-    description:
-      "A ring or wall of fire with embers, smoke and firelight on the photo. Moving noise mapped through a colour ramp, with four fuels to choose from.",
-    tags: ["Canvas 2D", "Fractal noise", "4 fuels"],
-    liveOn: "Behind the profile photo, Ritual theme",
-    clip: "blaze",
+    border: "blaze",
+    bleed: true,
+    mount: (canvas) =>
+      createBlaze(canvas, { shape: "ring", avatar: null, background: "transparent", radius: 0.24, layers: { avatar: false } }),
   },
   {
     name: "Riso",
-    kind: "Two-ink halftone",
-    description:
-      "A risograph-style background: two inks printed as rotated dot grids that multiply where they overlap, in six animated shapes with a heartbeat.",
-    tags: ["Canvas 2D", "Halftone", "6 shapes"],
-    liveOn: "Inside the cards, Rebel theme",
-    clip: "riso",
-  },
-  {
-    name: "Borders",
-    kind: "Animated card borders",
-    description:
-      "Six border styles, three that carry the look of the library's effects and three ornamental frames (Gothic, Art Deco, Circuit). Subtle at rest, they flare up on hover or keyboard focus and adapt to light and dark pages.",
-    tags: ["Canvas 2D", "Vector frames", "Hover & focus"],
-    clip: "borders",
+    border: "deco",
+    mount: (canvas) => createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
   },
 ];
 
-/** A looping preview that only plays while it is on screen. */
-function Clip({ name, label }: { name: string; label: string }) {
-  const ref = useRef<HTMLVideoElement>(null);
+function LivePiece({ piece }: { piece: Piece }) {
+  const frameRef = useRef<HTMLDivElement>(null);
+  const canvasRef = useRef<HTMLCanvasElement>(null);
 
   useEffect(() => {
-    const video = ref.current;
-    if (!video) return;
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const io = new IntersectionObserver(
-      ([entry]) => {
-        if (entry.isIntersecting) void video.play().catch(() => {});
-        else video.pause();
-      },
-      { threshold: 0.25 },
-    );
-    io.observe(video);
-    return () => io.disconnect();
-  }, []);
+    const frame = frameRef.current;
+    const canvas = canvasRef.current;
+    if (!frame || !canvas) return;
+    const effect = piece.mount(canvas);
+    const border = createBorder(frame, { theme: piece.border, hover: "only", radius: 32 });
+    return () => {
+      effect.destroy();
+      border.destroy();
+    };
+  }, [piece]);
 
   return (
-    <video
-      ref={ref}
-      className="design-clip aspect-square w-full object-cover"
-      src={`/design/${name}.mp4`}
-      poster={`/design/${name}.jpg`}
-      muted
-      loop
-      playsInline
-      preload="none"
-      aria-label={label}
-    />
+    <figure className="m-0">
+      <div
+        ref={frameRef}
+        tabIndex={0}
+        aria-label={`${piece.name}, live component`}
+        className="design-piece relative aspect-square w-full rounded-[2rem] outline-none"
+      >
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className={`pointer-events-none absolute ${piece.bleed ? "-inset-[15%] h-[130%] w-[130%]" : "inset-0 h-full w-full"}`}
+        />
+      </div>
+      <figcaption className="mt-3 text-center text-xs font-medium uppercase tracking-[0.35em] text-zinc-500 dark:text-zinc-400">
+        {piece.name}
+      </figcaption>
+    </figure>
   );
 }
 
 export const DesignLibrary = () => (
   <section className="portfolio-design w-full py-10 lg:py-16">
-    <div className="mb-8 flex flex-col gap-3">
-      <div>
-        <p className="text-sm uppercase tracking-[0.35em] text-fuchsia-400/80">Design · UI library</p>
-        <h2 className="colourful-heading mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">
-          <ColourfulText text="Motion components designed and coded from scratch" />
-        </h2>
-      </div>
-      <p className="max-w-[40rem] text-sm leading-7 text-zinc-600 dark:text-zinc-400">
-        A library of animated backgrounds, profile effects and borders. Each one is a single dependency-free function in plain
-        Canvas 2D, ready for React and Angular, and several of them are running on this site right now.
-      </p>
+    <div className="mb-8">
+      <p className="text-sm uppercase tracking-[0.35em] text-fuchsia-400/80">Design · UI library</p>
+      <h2 className="colourful-heading mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">
+        <ColourfulText text="Motion components designed and coded from scratch" />
+      </h2>
     </div>
 
-    <div className="grid gap-6 sm:grid-cols-2">
-      {components.map((item, index) => {
-        const wide = index === components.length - 1 && components.length % 2 === 1;
-        return (
-          <article
-            key={item.name}
-            className={`theme-paper design-card group relative overflow-hidden rounded-[2rem] border border-white/20 bg-white/70 p-4 backdrop-blur-xl dark:bg-zinc-900/70 ${
-              wide ? "sm:col-span-2 sm:grid sm:grid-cols-2 sm:items-center sm:gap-6" : ""
-            }`}
-          >
-            <div className="design-card-media overflow-hidden rounded-[1.5rem] border border-white/20 bg-zinc-950 shadow-2xl">
-              <Clip name={item.clip} label={`${item.name}: ${item.kind} preview`} />
-            </div>
-            <div className="px-1 pb-1 pt-5">
-              <div className="mb-2 flex items-center gap-2 text-xs uppercase tracking-[0.35em] text-fuchsia-500/80">
-                <span className="h-2 w-2 rounded-full bg-fuchsia-500 shadow-[0_0_14px_rgba(217,70,239,0.9)]" />
-                {item.kind}
-              </div>
-              <h3 className="text-2xl font-semibold text-zinc-950 dark:text-white">{item.name}</h3>
-              <p className="mt-3 text-sm leading-7 text-zinc-600 dark:text-zinc-400">{item.description}</p>
-              <div className="mt-4 flex flex-wrap gap-2">
-                {item.tags.map((tag) => (
-                  <span
-                    key={tag}
-                    className="project-card-chip rounded-full border border-fuchsia-400/20 bg-fuchsia-500/10 px-3 py-1 text-xs font-medium text-fuchsia-700 dark:text-fuchsia-300"
-                  >
-                    {tag}
-                  </span>
-                ))}
-              </div>
-              {item.liveOn ? (
-                <p className="mt-4 text-xs text-zinc-500 dark:text-zinc-400">
-                  <span className="font-semibold text-zinc-700 dark:text-zinc-200">Live on this site:</span> {item.liveOn}
-                </p>
-              ) : null}
-            </div>
-          </article>
-        );
-      })}
+    <div className="grid grid-cols-2 gap-x-6 gap-y-8 lg:gap-x-10">
+      {pieces.map((piece) => (
+        <LivePiece key={piece.name} piece={piece} />
+      ))}
     </div>
+    <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Hover or tap a piece to light up its Borders.</p>
   </section>
 );

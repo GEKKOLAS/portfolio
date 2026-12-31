@@ -1,5 +1,6 @@
 "use client";
 import { Projects } from "@/components/main/projects";
+import { DesignLibrary } from "@/components/main/design-library";
 import { Profile } from "@/components/main/profile";
 import { About } from "@/components/main/about";
 import { Experience } from "@/components/main/experience";
@@ -205,6 +206,16 @@ export default function Home() {
               >
                 <div className="snap-content h-full w-full flex items-center justify-center">
                   <Projects />
+                </div>
+              </section>
+
+              <section
+                id="design"
+                className="snap-section relative z-10 bg-transparent"
+                data-snap-anim="zoom"
+              >
+                <div className="snap-content h-full w-full flex items-center justify-center">
+                  <DesignLibrary />
                 </div>
               </section>
 

@@ -37,6 +37,19 @@ export const Navbar = () => {
               <button
                 type="button"
                 onClick={() => {
+                  scrollToSection("design");
+                  window.dispatchEvent(new CustomEvent("triggerSocialAnimation"));
+                }}
+                className="nav-item group relative py-1.5 text-emerald-500 transition-colors duration-200 hover:text-emerald-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
+              >
+                Design
+                <span className="absolute inset-x-0 bottom-0 h-px origin-left scale-x-0 bg-emerald-400 transition-transform duration-200 group-hover:scale-x-100" />
+              </button>
+            </li>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
                   scrollToSection("services");
                   window.dispatchEvent(new CustomEvent("triggerSocialAnimation"));
                 }}

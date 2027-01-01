@@ -24,6 +24,8 @@ type Controller = { destroy(): void };
 type BorderTheme = "bloom" | "void" | "blaze" | "gothic" | "deco" | "circuit";
 type Piece = {
   name: string;
+  // The discipline, shown under the name.
+  kind: string;
   // Borders style that lights up around the piece on hover or focus.
   border: BorderTheme;
   mount: (canvas: HTMLCanvasElement) => Controller;
@@ -33,17 +35,19 @@ type Piece = {
   clip?: boolean;
 };
 
-// Every component of the UI library, running live. Transparent ones sit
+// Design projects, each one running live in the page. Transparent pieces sit
 // directly on the page; the ones that paint a scene are clipped to a rounded
 // frame. Each one pauses itself while off screen.
 const pieces: Piece[] = [
   {
     name: "Bloom",
+    kind: "Living gradient",
     border: "bloom",
     mount: (canvas) => createBlob(canvas, { x: 0.5, y: 0.5, rx: 0.34, ry: 0.36, morph: 0.28 }),
   },
   {
     name: "Void",
+    kind: "Profile picture effect",
     border: "void",
     bleed: true,
     mount: (canvas) =>
@@ -51,6 +55,7 @@ const pieces: Piece[] = [
   },
   {
     name: "Blaze",
+    kind: "Procedural fire",
     border: "blaze",
     bleed: true,
     mount: (canvas) =>
@@ -58,74 +63,87 @@ const pieces: Piece[] = [
   },
   {
     name: "Gekko",
+    kind: "Generative creature",
     border: "circuit",
     clip: true,
     mount: (canvas) => createGekko(canvas, { x: 0.62, y: 0.42, size: 0.62 }),
   },
   {
     name: "Riso",
+    kind: "Risograph print",
     border: "deco",
     mount: (canvas) =>
       createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
   },
   {
     name: "Morpho",
+    kind: "Fluorescent butterflies",
     border: "bloom",
     mount: (canvas) => createMorpho(canvas, { paper: null, flight: "swirl", count: 9 }),
   },
   {
     name: "Cascade",
+    kind: "Pixel-art landscape",
     border: "gothic",
     clip: true,
     mount: (canvas) => createCascade(canvas, { x: 0.62, cell: 3 }),
   },
   {
     name: "Reed",
+    kind: "Ribbed glass",
     border: "bloom",
     clip: true,
     mount: (canvas) => createReed(canvas, { rib: 28, x: 0.5, y: 0.5, rx: 0.6, ry: 0.6 }),
   },
   {
     name: "Petri",
+    kind: "False-colour cells",
     border: "circuit",
     clip: true,
     mount: (canvas) => createPetri(canvas, { scale: 0.6 }),
   },
   {
     name: "Caviar",
+    kind: "Bead lettering",
     border: "deco",
     mount: (canvas) => createCaviar(canvas, { show: ["HELLO", "cube", "heart"], area: [0.08, 0.08, 0.84, 0.84] }),
   },
   {
     name: "Spritz",
+    kind: "Spray paint",
     border: "bloom",
     mount: (canvas) => createSpritz(canvas, { layout: "scatter", size: 0.55 }),
   },
   {
     name: "Flare",
+    kind: "Film light leaks",
     border: "void",
     clip: true,
     mount: (canvas) => createFlare(canvas, { layout: "halo", size: 0.7 }),
   },
   {
     name: "Emulsion",
+    kind: "Burnt film",
     border: "blaze",
     clip: true,
     mount: (canvas) => createEmulsion(canvas, { scale: 0.6 }),
   },
   {
     name: "Skyline",
+    kind: "ASCII city",
     border: "circuit",
     clip: true,
     mount: (canvas) => createSkyline(canvas, { paper: true, x: 0.55, cell: 6, horizon: 0.86, name: "GEKKOLAS" }),
   },
   {
     name: "Zine",
+    kind: "Cut-and-paste poster",
     border: "gothic",
     mount: (canvas) => createZine(canvas, { size: 0.5, ticker: "NEW WORK", tickerY: 0.82 }),
   },
   {
     name: "Swarm",
+    kind: "Kinetic poster",
     border: "deco",
     clip: true,
     mount: (canvas) => createSwarm(canvas, { lines: ["SET IT", "LOOSE"], size: 0.5, amount: 0.6 }),
@@ -161,7 +179,7 @@ function LivePiece({ piece }: { piece: Piece }) {
       <div
         ref={frameRef}
         tabIndex={0}
-        aria-label={`${piece.name}, live component`}
+        aria-label={`${piece.name}, ${piece.kind.toLowerCase()}`}
         className="design-piece relative aspect-square w-full rounded-[2rem] outline-none"
       >
         {piece.clip ? (
@@ -170,15 +188,15 @@ function LivePiece({ piece }: { piece: Piece }) {
           canvas
         )}
       </div>
-      <figcaption className="mt-3 text-center text-xs font-medium uppercase tracking-[0.35em] text-zinc-500 dark:text-zinc-400">
-        {piece.name}
+      <figcaption className="mt-3 text-center">
+        <span className="block text-xs font-medium uppercase tracking-[0.35em] text-zinc-700 dark:text-zinc-200">{piece.name}</span>
+        <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">{piece.kind}</span>
       </figcaption>
     </figure>
   );
 }
 
-// Borders gets its own piece: a card whose frame is always on and cycles
-// through the six styles.
+// Borders: a card whose frame is always on and cycles through the six styles.
 const BORDER_STYLES = ["gothic", "deco", "circuit", "bloom", "void", "blaze"] as const;
 const BORDER_LABELS: Record<(typeof BORDER_STYLES)[number], string> = {
   gothic: "Gothic",
@@ -223,19 +241,20 @@ function BordersPiece() {
           </span>
         </div>
       </div>
-      <figcaption className="mt-3 text-center text-xs font-medium uppercase tracking-[0.35em] text-zinc-500 dark:text-zinc-400">
-        Borders
+      <figcaption className="mt-3 text-center">
+        <span className="block text-xs font-medium uppercase tracking-[0.35em] text-zinc-700 dark:text-zinc-200">Borders</span>
+        <span className="mt-1 block text-xs text-zinc-500 dark:text-zinc-400">Ornamental frames</span>
       </figcaption>
     </figure>
   );
 }
 
-export const DesignLibrary = () => (
+export const DesignProjects = () => (
   <section className="portfolio-design w-full py-10 lg:py-16">
     <div className="mb-8">
-      <p className="text-sm uppercase tracking-[0.35em] text-fuchsia-400/80">Design · UI library</p>
+      <p className="text-sm uppercase tracking-[0.35em] text-fuchsia-400/80">Design projects</p>
       <h2 className="colourful-heading mt-2 text-3xl font-semibold text-zinc-950 dark:text-white">
-        <ColourfulText text="Motion components designed and coded from scratch" />
+        <ColourfulText text="Visual and motion design, from concept to code" />
       </h2>
     </div>
 
@@ -245,6 +264,6 @@ export const DesignLibrary = () => (
       ))}
       <BordersPiece />
     </div>
-    <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Hover or tap any piece to light up its border.</p>
+    <p className="mt-6 text-center text-xs text-zinc-500 dark:text-zinc-400">Every piece is live: move over it, hover or tap.</p>
   </section>
 );

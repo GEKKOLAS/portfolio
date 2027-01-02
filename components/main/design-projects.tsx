@@ -2,22 +2,11 @@
 
 import { useEffect, useRef, useState } from "react";
 import ColourfulText from "@/components/ui/colourful-text";
-import { createVoid } from "@/components/effects/void/create-void";
-import { createBlaze } from "@/components/effects/blaze/create-blaze";
 import { createRiso } from "@/components/effects/riso/create-riso";
-import { createBlob } from "@/components/effects/library/create-blob";
 import { createBorder } from "@/components/effects/library/create-border";
 import { createCascade } from "@/components/effects/library/create-cascade";
-import { createCaviar } from "@/components/effects/library/create-caviar";
-import { createEmulsion } from "@/components/effects/library/create-emulsion";
-import { createFlare } from "@/components/effects/library/create-flare";
 import { createGekko } from "@/components/effects/library/create-gekko";
-import { createMorpho } from "@/components/effects/library/create-morpho";
-import { createPetri } from "@/components/effects/library/create-petri";
-import { createReed } from "@/components/effects/library/create-reed";
 import { createSkyline } from "@/components/effects/library/create-skyline";
-import { createSpritz } from "@/components/effects/library/create-spritz";
-import { createSwarm } from "@/components/effects/library/create-swarm";
 import { createZine } from "@/components/effects/library/create-zine";
 
 type Controller = { destroy(): void };
@@ -40,46 +29,11 @@ type Piece = {
 // frame. Each one pauses itself while off screen.
 const pieces: Piece[] = [
   {
-    name: "Bloom",
-    kind: "Living gradient",
-    border: "bloom",
-    mount: (canvas) => createBlob(canvas, { x: 0.5, y: 0.5, rx: 0.34, ry: 0.36, morph: 0.28 }),
-  },
-  {
-    name: "Void",
-    kind: "Profile picture effect",
-    border: "void",
-    bleed: true,
-    mount: (canvas) =>
-      createVoid(canvas, { avatar: null, background: "transparent", radius: 0.22, layers: { avatar: false } }),
-  },
-  {
-    name: "Blaze",
-    kind: "Procedural fire",
-    border: "blaze",
-    bleed: true,
-    mount: (canvas) =>
-      createBlaze(canvas, { shape: "ring", avatar: null, background: "transparent", radius: 0.24, layers: { avatar: false } }),
-  },
-  {
     name: "Gekko",
     kind: "Generative creature",
     border: "circuit",
     clip: true,
     mount: (canvas) => createGekko(canvas, { x: 0.62, y: 0.42, size: 0.62 }),
-  },
-  {
-    name: "Riso",
-    kind: "Risograph print",
-    border: "deco",
-    mount: (canvas) =>
-      createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
-  },
-  {
-    name: "Morpho",
-    kind: "Fluorescent butterflies",
-    border: "bloom",
-    mount: (canvas) => createMorpho(canvas, { paper: null, flight: "swirl", count: 9 }),
   },
   {
     name: "Cascade",
@@ -89,44 +43,11 @@ const pieces: Piece[] = [
     mount: (canvas) => createCascade(canvas, { x: 0.62, cell: 3 }),
   },
   {
-    name: "Reed",
-    kind: "Ribbed glass",
-    border: "bloom",
-    clip: true,
-    mount: (canvas) => createReed(canvas, { rib: 28, x: 0.5, y: 0.5, rx: 0.6, ry: 0.6 }),
-  },
-  {
-    name: "Petri",
-    kind: "False-colour cells",
-    border: "circuit",
-    clip: true,
-    mount: (canvas) => createPetri(canvas, { scale: 0.6 }),
-  },
-  {
-    name: "Caviar",
-    kind: "Bead lettering",
+    name: "Riso",
+    kind: "Risograph print",
     border: "deco",
-    mount: (canvas) => createCaviar(canvas, { show: ["HELLO", "cube", "heart"], area: [0.08, 0.08, 0.84, 0.84] }),
-  },
-  {
-    name: "Spritz",
-    kind: "Spray paint",
-    border: "bloom",
-    mount: (canvas) => createSpritz(canvas, { layout: "scatter", size: 0.55 }),
-  },
-  {
-    name: "Flare",
-    kind: "Film light leaks",
-    border: "void",
-    clip: true,
-    mount: (canvas) => createFlare(canvas, { layout: "halo", size: 0.7 }),
-  },
-  {
-    name: "Emulsion",
-    kind: "Burnt film",
-    border: "blaze",
-    clip: true,
-    mount: (canvas) => createEmulsion(canvas, { scale: 0.6 }),
+    mount: (canvas) =>
+      createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
   },
   {
     name: "Skyline",
@@ -140,13 +61,6 @@ const pieces: Piece[] = [
     kind: "Cut-and-paste poster",
     border: "gothic",
     mount: (canvas) => createZine(canvas, { size: 0.5, ticker: "NEW WORK", tickerY: 0.82 }),
-  },
-  {
-    name: "Swarm",
-    kind: "Kinetic poster",
-    border: "deco",
-    clip: true,
-    mount: (canvas) => createSwarm(canvas, { lines: ["SET IT", "LOOSE"], size: 0.5, amount: 0.6 }),
   },
 ];
 
@@ -230,11 +144,11 @@ function BordersPiece() {
   }, [index]);
 
   return (
-    <figure className="col-span-2 m-0">
-      <div className="relative aspect-[2/1] w-full">
+    <figure className="m-0">
+      <div className="relative aspect-square w-full">
         <div
           ref={cardRef}
-          className="absolute inset-x-[16%] inset-y-[22%] flex items-center justify-center rounded-[24px] border border-white/10 bg-white/50 backdrop-blur-sm dark:bg-zinc-950/50"
+          className="absolute inset-[20%] flex items-center justify-center rounded-[24px] border border-white/10 bg-white/50 backdrop-blur-sm dark:bg-zinc-950/50"
         >
           <span aria-live="polite" className="text-xs font-medium uppercase tracking-[0.35em] text-zinc-600 dark:text-zinc-300">
             {BORDER_LABELS[BORDER_STYLES[index]]}

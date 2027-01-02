@@ -6,7 +6,7 @@ import { createRiso } from "@/components/effects/riso/create-riso";
 import { createCaviar } from "@/components/effects/library/create-caviar";
 import { createCascade } from "@/components/effects/library/create-cascade";
 import { createGekko } from "@/components/effects/library/create-gekko";
-import { createSkyline } from "@/components/effects/library/create-skyline";
+import { createMorpho } from "@/components/effects/library/create-morpho";
 import { createZine } from "@/components/effects/library/create-zine";
 
 type Controller = { destroy(): void };
@@ -44,10 +44,9 @@ const pieces: Piece[] = [
       createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
   },
   {
-    name: "Skyline",
-    kind: "ASCII city",
-    clip: true,
-    mount: (canvas) => createSkyline(canvas, { paper: true, x: 0.55, cell: 6, horizon: 0.86, name: "GEKKOLAS" }),
+    name: "Morpho",
+    kind: "Fluorescent butterflies",
+    mount: (canvas) => createMorpho(canvas, { paper: null, flight: "swirl", count: 9 }),
   },
   {
     name: "Zine",

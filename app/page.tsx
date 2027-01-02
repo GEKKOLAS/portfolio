@@ -9,7 +9,7 @@ import Skills from "@/components/StackTech/SkillContent";
 import SplashCursor from "@/components/ui/splashCursor";
 import { FireRevealOverlay } from "@/components/effects/fire-reveal-overlay";
 import { ScrollLineDrawing } from "@/components/effects/scroll-line-drawing";
-import { GradientBlobBackground } from "@/components/effects/gradient-blob-background";
+import { NeroBackground } from "@/components/effects/nero-background";
 import { SunsetBackdrop } from "@/components/effects/sunset-backdrop/sunset-backdrop";
 import { RisoCards } from "@/components/effects/riso/riso-cards";
 import { LoaderFour } from "@/components/ui/loader";
@@ -154,7 +154,7 @@ export default function Home() {
           {/* Canvas 2D and light enough for phones, unlike the WebGL effects below. */}
           {isSunset && <SunsetBackdrop />}
           {isRebel && !isTransitioning && !reduceMotion && <RisoCards mobile={isMobile} />}
-          {originalEffects && !reduceMotion && <GradientBlobBackground mobile={isMobile} />}
+          {originalEffects && !reduceMotion && <NeroBackground mobile={isMobile} />}
           {!isMobile && originalEffects && !reduceMotion && <SplashCursor />}
 
           <div className="portfolio-shell relative grid min-h-[100dvh] gap-3 bg-transparent antialiased lg:grid-cols-[minmax(260px,0.62fr)_minmax(0,1.38fr)] xl:grid-cols-[minmax(280px,0.58fr)_minmax(0,1.42fr)]" id="turbulent-displace">

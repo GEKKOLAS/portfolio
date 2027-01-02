@@ -2,9 +2,9 @@
 
 import { useEffect, useRef } from "react";
 import ColourfulText from "@/components/ui/colourful-text";
-import { createRiso } from "@/components/effects/riso/create-riso";
 import { createCaviar } from "@/components/effects/library/create-caviar";
 import { createCascade } from "@/components/effects/library/create-cascade";
+import { createJanus } from "@/components/effects/library/create-janus";
 import { createGekko } from "@/components/effects/library/create-gekko";
 import { createMorpho } from "@/components/effects/library/create-morpho";
 import { createZine } from "@/components/effects/library/create-zine";
@@ -38,10 +38,10 @@ const pieces: Piece[] = [
     mount: (canvas) => createCascade(canvas, { x: 0.62, cell: 3 }),
   },
   {
-    name: "Riso",
-    kind: "Risograph print",
-    mount: (canvas) =>
-      createRiso(canvas, { shape: "spiral", paper: null, palette: "press", x: 0.5, y: 0.5, rx: 0.4, ry: 0.4, cell: 9, maxDpr: 1.5 }),
+    name: "Janus",
+    kind: "Two-faced mask",
+    clip: true,
+    mount: (canvas) => createJanus(canvas, { x: 0.5, y: 0.5, size: 0.9, resolution: 1.5, fps: 30 }),
   },
   {
     name: "Morpho",

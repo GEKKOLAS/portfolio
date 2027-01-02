@@ -25,6 +25,9 @@ export default function Home() {
   const originalEffects = useOriginalEffects();
   const reduceMotion = useReducedMotion();
   const [loading, setLoading] = React.useState(true);
+  // The Design section runs its own animations, so the background effects
+  // rest while it is on screen.
+  const [designInView, setDesignInView] = React.useState(false);
   const [fireDone, setFireDone] = React.useState(false); // fire controls content entrance
   const [whiteShown, setWhiteShown] = React.useState(false); // white background visibility
   const [showContent, setShowContent] = React.useState(false); // content appears 0.5s after white background
@@ -154,8 +157,8 @@ export default function Home() {
           {/* Canvas 2D and light enough for phones, unlike the WebGL effects below. */}
           {isSunset && <SunsetBackdrop />}
           {isRebel && !isTransitioning && !reduceMotion && <RisoCards mobile={isMobile} />}
-          {originalEffects && !reduceMotion && <NeroBackground mobile={isMobile} />}
-          {!isMobile && originalEffects && !reduceMotion && <SplashCursor />}
+          {originalEffects && !reduceMotion && <NeroBackground mobile={isMobile} paused={designInView} />}
+          {!isMobile && originalEffects && !reduceMotion && <SplashCursor paused={designInView} />}
 
           <div className="portfolio-shell relative grid min-h-[100dvh] gap-3 bg-transparent antialiased lg:grid-cols-[minmax(260px,0.62fr)_minmax(0,1.38fr)] xl:grid-cols-[minmax(280px,0.58fr)_minmax(0,1.42fr)]" id="turbulent-displace">
             {/* Left panel (fixed on desktop) */}
@@ -215,7 +218,7 @@ export default function Home() {
                 data-snap-anim="zoom"
               >
                 <div className="snap-content h-full w-full flex items-center justify-center">
-                  <DesignProjects />
+                  <DesignProjects onInView={setDesignInView} />
                 </div>
               </section>
 

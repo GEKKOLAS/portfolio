@@ -5,10 +5,12 @@ import { createNero } from "@/components/effects/library/create-nero";
 
 /**
  * Nero, the black sun with a ring of dark fire, fixed behind the page. The sun
- * centres on the profile photo and opens wide enough for it.
+ * centres on the profile photo and opens wide enough for it. `paused` holds
+ * the current frame, e.g. while the Design section is on screen.
  */
-export function NeroBackground({ mobile = false }: { mobile?: boolean }) {
+export function NeroBackground({ mobile = false, paused = false }: { mobile?: boolean; paused?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const neroRef = useRef<ReturnType<typeof createNero> | null>(null);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -20,8 +22,18 @@ export function NeroBackground({ mobile = false }: { mobile?: boolean }) {
       fps: mobile ? 24 : 30,
       embers: mobile ? 0.6 : 1,
     });
-    return () => nero.destroy();
+    neroRef.current = nero;
+    return () => {
+      nero.destroy();
+      neroRef.current = null;
+    };
   }, [mobile]);
+
+  // Holds its last frame while paused.
+  useEffect(() => {
+    if (paused) neroRef.current?.pause();
+    else neroRef.current?.play();
+  }, [paused, mobile]);
 
   return (
     <div className="nero-background" aria-hidden="true">

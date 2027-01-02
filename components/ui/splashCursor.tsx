@@ -22,6 +22,8 @@ interface SplashCursorProps {
   COLOR_UPDATE_SPEED?: number;
   BACK_COLOR?: ColorRGB;
   TRANSPARENT?: boolean;
+  /** Stop simulating and hide the canvas, e.g. while a heavy section is on screen. */
+  paused?: boolean;
 }
 
 interface Pointer {
@@ -66,9 +68,17 @@ export default function SplashCursor({
   SHADING = true,
   COLOR_UPDATE_SPEED = 10,
   BACK_COLOR = { r: 0.5, g: 0, b: 0 },
-  TRANSPARENT = true
+  TRANSPARENT = true,
+  paused = false
 }: SplashCursorProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
+  const pausedRef = useRef(paused);
+  const resumeRef = useRef<() => void>(() => {});
+
+  useEffect(() => {
+    pausedRef.current = paused;
+    if (!paused) resumeRef.current();
+  }, [paused]);
 
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -1006,6 +1016,10 @@ export default function SplashCursor({
 
     function updateFrame() {
       if (disposed) return;
+      if (pausedRef.current) {
+        animationStarted = false;
+        return;
+      }
       const dt = calcDeltaTime();
       if (resizeCanvas()) initFramebuffers();
       if (!framebuffersReady()) {
@@ -1020,7 +1034,7 @@ export default function SplashCursor({
     }
 
     function startAnimation() {
-      if (animationStarted || disposed) return;
+      if (animationStarted || disposed || pausedRef.current) return;
       animationStarted = true;
       updateFrame();
     }
@@ -1512,6 +1526,7 @@ export default function SplashCursor({
 
     window.addEventListener("mousedown", handleMouseDown);
     document.body.addEventListener("mousemove", handleFirstMouseMove);
+    resumeRef.current = startAnimation;
     window.addEventListener("mousemove", handleMouseMove);
     document.body.addEventListener("touchstart", handleFirstTouchStart);
     window.addEventListener("touchstart", handleTouchStart);
@@ -1547,7 +1562,7 @@ export default function SplashCursor({
   ]);
 
   return (
-    <div className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full">
+    <div className="fixed top-0 left-0 z-50 pointer-events-none w-full h-full" style={{ visibility: paused ? "hidden" : undefined }}>
       <canvas ref={canvasRef} id="fluid" className="w-screen h-screen block"></canvas>
     </div>
   );
